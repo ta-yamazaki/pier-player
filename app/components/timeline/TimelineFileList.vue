@@ -6,6 +6,7 @@
       :can-drag="canDrag"
       :draggable="!playingFileExists"
       :items="files"
+      shrink-content
       @remove="removeRow">
     <template #default="{ item, index }">
       <TimelineFile

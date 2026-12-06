@@ -24,7 +24,7 @@
           <!-- 並べ替え不可のときも、行がずれないよう場所は空けたまま隠す -->
           <NuxtIcon :class="{'is-invisible': !draggable}" class="m-0 drag-handle" name="ic:baseline-drag-indicator"/>
         </td>
-        <td class="cell-content pl-0 pr-2">
+        <td :class="{'is-shrinkable': shrinkContent}" class="cell-content pl-0 pr-2">
           <slot :index="i" :item="item"/>
         </td>
         <td class="cell-delete mx-1 px-0">
@@ -53,11 +53,17 @@ interface Props {
   draggable?: boolean;
   /** falseを返すと並べ替えを禁止する（省略時は常に許可） */
   canDrag?: () => boolean;
+  /**
+   * 行コンテンツの幅をリストの幅に収める（中身の省略表示(ellipsis)を効かせる）。
+   * 省略時は中身の幅に合わせて列が広がる。
+   */
+  shrinkContent?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   draggable: true,
   canDrag: undefined,
+  shrinkContent: false,
 });
 
 /**
@@ -94,5 +100,14 @@ td :deep(svg) {
 
 .cell-delete {
   padding-right: 0.5rem;
+}
+
+/*
+ * 自動レイアウトのテーブルは、折り返さない中身（white-space: nowrap のファイル名など）の幅まで列を広げ、
+ * 親からはみ出して右端のボタンが隠れてしまう。max-width: 0 で中身の幅を列幅の計算から外し、残り幅に収める。
+ */
+.cell-content.is-shrinkable {
+  width: 100%;
+  max-width: 0;
 }
 </style>
