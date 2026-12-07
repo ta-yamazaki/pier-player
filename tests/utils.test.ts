@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {isAllowedMediaType, isAudioType, isVideoType} from '../app/utils/media'
+import {isAllowedMediaType, isAudioType, isConvertibleVideo, isMp4Video, isPlayableMedia, isVideoType} from '../app/utils/media'
 import {isPresent} from '../app/utils/value'
 import {minSecColonFrom} from '../app/utils/format'
 
@@ -22,6 +22,26 @@ describe('media', () => {
         expect(isAllowedMediaType('audio/wav')).toBe(true)
         expect(isAllowedMediaType('image/png')).toBe(false)
         expect(isAllowedMediaType('')).toBe(false)
+    })
+
+    it('映像はMP4のみ再生モードに追加できる', () => {
+        expect(isMp4Video({name: 'a.mp4', type: 'video/mp4'})).toBe(true)
+        expect(isMp4Video({name: 'A.MP4', type: 'video/mp4'})).toBe(true)
+        expect(isMp4Video({name: 'a.m4v', type: 'video/x-m4v'})).toBe(true)
+        expect(isMp4Video({name: 'a.wmv', type: 'video/x-ms-wmv'})).toBe(false)
+        expect(isMp4Video({name: 'a.mov', type: 'video/quicktime'})).toBe(false)
+        expect(isPlayableMedia({name: 'a.mp3', type: 'audio/mpeg'})).toBe(true)
+        expect(isPlayableMedia({name: 'a.mp4', type: 'video/mp4'})).toBe(true)
+        expect(isPlayableMedia({name: 'a.webm', type: 'video/webm'})).toBe(false)
+        expect(isPlayableMedia({name: 'a.png', type: 'image/png'})).toBe(false)
+    })
+
+    it('変換ページはMIMEタイプが空でも拡張子で映像を受け付ける', () => {
+        expect(isConvertibleVideo({name: 'a.wmv', type: 'video/x-ms-wmv'})).toBe(true)
+        expect(isConvertibleVideo({name: 'a.mkv', type: ''})).toBe(true)
+        expect(isConvertibleVideo({name: 'a.AVI', type: ''})).toBe(true)
+        expect(isConvertibleVideo({name: 'a.mp3', type: 'audio/mpeg'})).toBe(false)
+        expect(isConvertibleVideo({name: 'a.txt', type: ''})).toBe(false)
     })
 })
 

@@ -97,10 +97,12 @@ export const PraiseChannels = {
     storeSetList: 'storePraiseSetList',
 } as const
 
-// 変換モード（ピッチ・ラウドネス）
+// 変換モード（ピッチ・ラウドネス・動画変換）
 export const ConvertChannels = {
     convertPitch: 'convert-pitch',
     convertProgress: 'convert-progress',
+    convertVideo: 'convert-video',
+    convertVideoProgress: 'convert-video-progress',
     getLoudness: 'getLoudness',
     normalize: 'normalize-loudness',
     normalizeProgress: 'normalize-progress',

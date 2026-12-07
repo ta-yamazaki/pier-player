@@ -26,7 +26,7 @@
     <div class="mb-2">
       <NuxtLink class="is-size-7" to="/timeline/history">履歴から追加 →</NuxtLink>
     </div>
-    <FileDropInput multiple @dropped-files="selectFiles"/>
+    <FileDropInput accept="playable" multiple @dropped-files="selectFiles"/>
 
     <div class="mt-3">
       <TimelineFileList

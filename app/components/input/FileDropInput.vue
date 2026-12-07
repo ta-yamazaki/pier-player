@@ -17,6 +17,11 @@
     </div>
     <p class="help is-danger">{{ disallowedFileTypeMessage }}</p>
   </template>
+  <p v-if="accept === 'playable'" class="help">
+    ※映像は MP4 のみ対応しています。それ以外の映像は
+    <NuxtLink to="/convert/video">動画変換</NuxtLink>
+    から MP4 に変換してください。
+  </p>
 </template>
 
 <script lang="ts" setup>
@@ -29,9 +34,33 @@ import NuxtIcon from "~/components/icon/NuxtIcon.vue";
 interface Props {
   loading?: boolean;
   multiple?: boolean;
+  /**
+   * 受け付けるファイル
+   * - media: 動画・音源すべて
+   * - playable: 音源＋MP4映像（再生モード用）
+   * - convertibleVideo: 変換元になる映像（拡張子でも判定）
+   */
+  accept?: "media" | "playable" | "convertibleVideo";
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  accept: "media",
+})
+
+const acceptRules: Record<NonNullable<Props["accept"]>, { test: (f: File) => boolean, message: string }> = {
+  media: {
+    test: (f) => isAllowedMediaType(f.type),
+    message: "動画か音源ファイルのみ追加可能です。",
+  },
+  playable: {
+    test: (f) => isPlayableMedia(f),
+    message: "MP4の動画か音源ファイルのみ追加可能です。MP4以外の映像は動画変換をご利用ください。",
+  },
+  convertibleVideo: {
+    test: (f) => isConvertibleVideo(f),
+    message: "動画ファイルのみ追加可能です。",
+  },
+}
 
 /**
  * emits
@@ -60,9 +89,10 @@ function droppedFile(e: DragEvent) {
   const dropped = Array.from(e.dataTransfer?.files ?? [])
   if (dropped.length === 0) return
 
-  const allowed = dropped.filter(f => isAllowedMediaType(f.type))
+  const rule = acceptRules[props.accept]
+  const allowed = dropped.filter(rule.test)
   if (allowed.length < dropped.length) {
-    disallowedFileTypeMessage.value = "動画か音源ファイルのみ追加可能です。"
+    disallowedFileTypeMessage.value = rule.message
   }
   if (allowed.length === 0) return
 

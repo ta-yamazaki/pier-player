@@ -57,6 +57,7 @@ pier-player/
 | CGM動画 | `app/pages/cgm.vue` | `electron/ipc/cgmHandlers.js` |
 | Vimeo | `app/pages/vimeo/index.vue` | `electron/ipc/vimeoHandlers.js` |
 | ピッチ変換 | `app/pages/convert/pitch.vue` | `electron/ipc/convertHandlers.js` |
+| 動画変換（MP4化） | `app/pages/convert/video.vue` | `electron/ipc/convertHandlers.js` |
 
 ### IPC APIの追加手順
 

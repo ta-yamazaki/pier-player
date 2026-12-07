@@ -13,7 +13,7 @@
       </ul>
     </div>
 
-    <FileDropInput @dropped-file="selectFile"/>
+    <FileDropInput accept="playable" @dropped-file="selectFile"/>
 
     <div class="mt-4">
       <MediaFileList

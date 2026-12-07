@@ -147,6 +147,8 @@ contextBridge.exposeInMainWorld('praiseApi', praiseApi);
 export const convertApi = {
     convertPitch: (filePath: string, semitones: number) => ipcRenderer.invoke(ConvertChannels.convertPitch, filePath, semitones),
     onConvertProgress: listenData(ConvertChannels.convertProgress),
+    convertVideo: (filePath: string) => ipcRenderer.invoke(ConvertChannels.convertVideo, filePath),
+    onConvertVideoProgress: listenData(ConvertChannels.convertVideoProgress),
 
     getLoudness: (filePath: string) => ipcRenderer.invoke(ConvertChannels.getLoudness, filePath),
     normalize: (filePath: string, isVideo: boolean, isAudio: boolean) => ipcRenderer.invoke(ConvertChannels.normalize, filePath, isVideo, isAudio),

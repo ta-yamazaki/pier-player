@@ -83,6 +83,43 @@ export const registerConvertHandlers = () => {
         return {outputFile};
     });
 
+    // MP4以外の映像（WMV/MOV/MKV/AVIなど）を再生モードで扱える H.264 + AAC の MP4 に変換する
+    ipcMain.handle(ConvertChannels.convertVideo, async (event, filePath) => {
+        const totalDuration = await getDuration(filePath);
+        event.sender.send(ConvertChannels.totalDuration, {totalDuration});
+
+        // 元ファイルは上書きせず別名で保存する
+        const parsed = path.parse(filePath);
+        const outputFile = path.join(parsed.dir, `${parsed.name}_converted.mp4`);
+        if (path.resolve(outputFile) === path.resolve(filePath)) {
+            throw new Error("変換元と出力先が同じファイルです");
+        }
+
+        const args = [
+            "-y",
+            "-i", filePath,
+            "-map", "0:v:0",
+            "-map", "0:a:0?", // 音声がない映像も許容
+            "-c:v", "libx264",
+            "-preset", "veryfast",
+            "-crf", "20",
+            "-pix_fmt", "yuv420p", // Chromiumで確実にデコードできる形式
+            "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", // yuv420pは縦横が偶数である必要がある
+            "-c:a", "aac",
+            "-b:a", "192k",
+            "-movflags", "+faststart",
+            "-progress", "pipe:1",
+            "-nostats",
+            outputFile
+        ];
+
+        await runFfmpeg(args, {
+            onProgress: (sec) => event.sender.send(ConvertChannels.convertVideoProgress, {seconds: sec}),
+            onStderr: (text) => console.error("FFmpeg stderr:", text),
+        });
+        return {outputFile};
+    });
+
     ipcMain.handle(ConvertChannels.getLoudness, async (_event, filePath) => {
         const args = [
             '-hide_banner',
