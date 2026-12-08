@@ -41,6 +41,12 @@
             <span>Pier Praise</span>
           </NuxtLink>
         </li>
+        <li>
+          <NuxtLink to="/cue">
+            <NuxtIcon name="mdi:play-box-multiple-outline" size="17"/>
+            <span>ポン出し</span>
+          </NuxtLink>
+        </li>
       </ul>
 
       <p class="dock-label mt-5">Tools — 変換</p>

@@ -3,6 +3,7 @@ import {
     CgmChannels,
     CommonChannels,
     ConvertChannels,
+    CueChannels,
     FileChannels,
     PraiseChannels,
     ShowcaseChannels,
@@ -140,6 +141,20 @@ export const praiseApi = {
     storeSetList: (setList: { id: string, title: string }[]) => ipcRenderer.invoke(PraiseChannels.storeSetList, setList),
 };
 contextBridge.exposeInMainWorld('praiseApi', praiseApi);
+
+/**
+ * ポン出しモード（リストと出力デバイスの永続化）
+ */
+export const cueApi = {
+    checkFilePath: (file: any) => ipcRenderer.invoke(FileChannels.checkFilePath, file),
+    getTabs: () => ipcRenderer.invoke(CueChannels.getTabs),
+    storeTabs: (tabs: { id: string, name: string }[]) => ipcRenderer.invoke(CueChannels.storeTabs, tabs),
+    getCues: (tabId: string) => ipcRenderer.invoke(CueChannels.getCues, tabId),
+    storeCues: (tabId: string, cues: any[]) => ipcRenderer.invoke(CueChannels.storeCues, tabId, cues),
+    getOutputDevice: (): Promise<string> => ipcRenderer.invoke(CueChannels.getOutputDevice),
+    storeOutputDevice: (deviceId: string) => ipcRenderer.invoke(CueChannels.storeOutputDevice, deviceId),
+};
+contextBridge.exposeInMainWorld('cueApi', cueApi);
 
 /**
  * 変換モード

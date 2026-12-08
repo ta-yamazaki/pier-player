@@ -56,6 +56,7 @@ pier-player/
 | タイムライン | `app/pages/timeline/index.vue` | `electron/ipc/timelineHandlers.js` |
 | CGM動画 | `app/pages/cgm.vue` | `electron/ipc/cgmHandlers.js` |
 | Vimeo | `app/pages/vimeo/index.vue` | `electron/ipc/vimeoHandlers.js` |
+| ポン出し | `app/pages/cue.vue` | `electron/ipc/storeHandlers.js`（永続化のみ。再生は `app/composables/useCuePlayer.ts`） |
 | ピッチ変換 | `app/pages/convert/pitch.vue` | `electron/ipc/convertHandlers.js` |
 | 動画変換（MP4化） | `app/pages/convert/video.vue` | `electron/ipc/convertHandlers.js` |
 

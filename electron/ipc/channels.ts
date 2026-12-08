@@ -97,6 +97,16 @@ export const PraiseChannels = {
     storeSetList: 'storePraiseSetList',
 } as const
 
+// ポン出しモード（音の再生自体はレンダラーで行い、ここはリストと出力デバイスの永続化のみ）
+export const CueChannels = {
+    getTabs: 'getCueTabs',
+    storeTabs: 'storeCueTabs',
+    getCues: 'getCues',
+    storeCues: 'storeCues',
+    getOutputDevice: 'getCueOutputDevice',
+    storeOutputDevice: 'storeCueOutputDevice',
+} as const
+
 // 変換モード（ピッチ・ラウドネス・動画変換）
 export const ConvertChannels = {
     convertPitch: 'convert-pitch',

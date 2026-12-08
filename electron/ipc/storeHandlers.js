@@ -1,7 +1,7 @@
 import Store from 'electron-store';
 import {ipcMain} from "electron";
 import {withExistsAll} from "../utils/fileCheck.js";
-import {CgmChannels, FileChannels, PraiseChannels, ShowcaseChannels, TimelineChannels, VimeoChannels} from "./channels";
+import {CgmChannels, CueChannels, FileChannels, PraiseChannels, ShowcaseChannels, TimelineChannels, VimeoChannels} from "./channels";
 
 const store = new Store();
 
@@ -21,6 +21,10 @@ const keys = {
     timelineWaveformPeaks: "timelineWaveformPeaks",
 
     praiseSetList: "praiseSetList",
+
+    cueTabs: "cueTabs",
+    cueList: "cueList", // { [tabId]: CueItem[] }
+    cueOutputDevice: "cueOutputDevice",
 };
 
 // 波形ピークキャッシュの最大保持件数（1件あたり数KB。古いものから捨てる）
@@ -132,6 +136,42 @@ export const registerStoreHandlers = () => {
     });
     ipcMain.handle(PraiseChannels.storeSetList, (_event, setList) => {
         store.set(keys.praiseSetList, setList);
+    });
+
+    /**
+     * メイン画面 ポン出しモード
+     */
+    ipcMain.handle(CueChannels.getTabs, () => {
+        const tabs = store.get(keys.cueTabs, []);
+        if (Array.isArray(tabs) && tabs.length > 0) return tabs;
+        return [{id: "default", name: "演目1"}];
+    });
+    ipcMain.handle(CueChannels.storeTabs, (_event, tabs) => {
+        if (!Array.isArray(tabs) || tabs.length === 0) throw new Error("タブは1つ以上必要です");
+        store.set(keys.cueTabs, tabs);
+
+        // 削除されたタブのキューは残さない
+        const cuesByTab = store.get(keys.cueList, {});
+        const tabIds = tabs.map(tab => tab.id);
+        for (const tabId of Object.keys(cuesByTab)) {
+            if (!tabIds.includes(tabId)) delete cuesByTab[tabId];
+        }
+        store.set(keys.cueList, cuesByTab);
+    });
+    ipcMain.handle(CueChannels.getCues, (_event, tabId) => {
+        return withExistsAll(store.get(keys.cueList, {})[tabId] ?? []);
+    });
+    ipcMain.handle(CueChannels.storeCues, (_event, tabId, cues) => {
+        if (typeof tabId !== "string" || tabId === "") throw new Error(`不正なタブID: ${tabId}`);
+        const cuesByTab = store.get(keys.cueList, {});
+        cuesByTab[tabId] = cues;
+        store.set(keys.cueList, cuesByTab);
+    });
+    ipcMain.handle(CueChannels.getOutputDevice, () => {
+        return store.get(keys.cueOutputDevice, "");
+    });
+    ipcMain.handle(CueChannels.storeOutputDevice, (_event, deviceId) => {
+        store.set(keys.cueOutputDevice, typeof deviceId === "string" ? deviceId : "");
     });
 
     /**

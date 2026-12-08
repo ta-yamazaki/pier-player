@@ -7,6 +7,7 @@ import type {
   cgmApi,
   commonApi,
   convertApi,
+  cueApi,
   praiseApi,
   showcaseApi,
   timelineApi,
@@ -22,6 +23,7 @@ declare global {
     timelineApi: typeof timelineApi
     praiseApi: typeof praiseApi
     convertApi: typeof convertApi
+    cueApi: typeof cueApi
     commonApi: typeof commonApi
     webUtils: {
       getPathForFile: (file: File) => string

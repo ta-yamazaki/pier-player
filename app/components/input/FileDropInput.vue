@@ -39,8 +39,9 @@ interface Props {
    * - media: 動画・音源すべて
    * - playable: 音源＋MP4映像（再生モード用）
    * - convertibleVideo: 変換元になる映像（拡張子でも判定）
+   * - audio: 音源のみ（ポン出し用）
    */
-  accept?: "media" | "playable" | "convertibleVideo";
+  accept?: "media" | "playable" | "convertibleVideo" | "audio";
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -59,6 +60,10 @@ const acceptRules: Record<NonNullable<Props["accept"]>, { test: (f: File) => boo
   convertibleVideo: {
     test: (f) => isConvertibleVideo(f),
     message: "動画ファイルのみ追加可能です。",
+  },
+  audio: {
+    test: (f) => isAudioType(f.type),
+    message: "音源ファイルのみ追加可能です。",
   },
 }
 

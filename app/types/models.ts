@@ -85,3 +85,21 @@ export interface ShowcaseTab extends Showcase {
   name: string
   playList: ShowcaseItem[]
 }
+
+// ポン出しモードのタブ（演目ごとにキューリストを持つ）
+export interface CueTab {
+  id: string
+  name: string
+}
+
+// ポン出しのキュー（音源ファイル＋再生設定）
+export interface CueItem extends FileMeta {
+  id: string
+  memo: string // きっかけ等のメモ
+  volume: number // 音量 0〜100（%）
+  startSec: number // 再生開始位置
+  fadeInSec: number // 再生開始時のフェードイン
+  fadeOutSec: number // 停止ボタン・Escでのフェードアウト
+  endFadeSec: number // 音源の終わりに合わせて自動でフェードアウトする秒数（0で無効）
+  durationSec?: number // 音源の長さ（追加時に読み取ったキャッシュ）
+}

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## プロジェクト概要
 
-**Pier Player** は Nuxt 3 + Vue 3 + Electron で構築されたデスクトップメディアプレイヤーアプリケーション（Windows向け）。複数の再生モード（ファイル、CGM動画、Vimeo個別/ショーケース、タイムライン、賛美＝praise）と音声処理機能を持つ。
+**Pier Player** は Nuxt 3 + Vue 3 + Electron で構築されたデスクトップメディアプレイヤーアプリケーション（Windows向け）。複数の再生モード（ファイル、CGM動画、Vimeo個別/ショーケース、タイムライン、賛美＝praise、演劇用ポン出し＝cue）と音声処理機能を持つ。
 
 `docs/development.md`（開発手順・IPC追加手順）と `docs/release.md`（リリース手順）に詳細あり。
 
@@ -90,6 +90,7 @@ ESLintは `@nuxt/eslint-config` を直接使うスタンドアロン構成（Nux
 | `window.showcaseApi` | Vimeoショーケース |
 | `window.timelineApi` | タイムラインプレイヤー |
 | `window.praiseApi` | 賛美モードのセットリスト永続化 |
+| `window.cueApi` | ポン出しモードのキューリスト・出力デバイスの永続化 |
 | `window.convertApi` | 音声変換（ピッチ、ラウドネス） |
 | `window.commonApi` | バージョン、アップデート、フォルダ |
 
@@ -102,6 +103,10 @@ IPC APIを追加する手順: ①`electron/ipc/channels.ts` にチャンネル�
 ### 賛美（praise）モード
 
 他モードと違い、データソースはElectron側ではなくレンダラーから直接叩く Firebase（`app/utils/praise/`）。`pier-praise` プロジェクトの Firestore / Storage / Auth を使い、認証は `inMemoryPersistence` 固定でアプリ終了時にセッションが消える設計（起動時に既存セッションを明示的に `signOut` する）。`onAuthStateChanged` を登録する前に必ず `PraiseAuth.ready` を await すること。Electron側に持つのはセットリストの永続化（`praiseApi`）のみ。
+
+### ポン出し（cue）モード
+
+演劇の音響用。音はElectron側ではなくレンダラーの Web Audio で鳴らす（`app/composables/useCuePlayer.ts`）。1回の再生ごとに `<audio>` → フェード用GainNode → 音量用GainNode → 出力 をつなぎ、複数キューを同時に鳴らせる。フェードは AudioParam のランプで行い、終端フェードは `timeupdate` で判定する（ウィンドウが裏に回っても効くよう `requestAnimationFrame` に頼らない）。出力デバイスは `AudioContext.setSinkId` で切り替える。キーボード操作（Space=GO、数字+Enter、Esc=全フェードアウト）は `app/pages/cue.vue`。Electron側に持つのはタブ・キューリスト・出力デバイスIDの永続化（`cueApi`）のみ。
 
 ### データ永続化
 
