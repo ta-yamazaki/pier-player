@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="64" x2="0" y2="640" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1a1442"/>
+      <stop offset="0.38" stop-color="#4b2380"/>
+      <stop offset="0.72" stop-color="#c03f7c"/>
+      <stop offset="1" stop-color="#ff8f52"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="640" x2="0" y2="960" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3a2468"/>
+      <stop offset="1" stop-color="#0f0b2a"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="300" x2="0" y2="640" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff1b8"/>
+      <stop offset="0.55" stop-color="#ffc46b"/>
+      <stop offset="1" stop-color="#ff7d4d"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="512" cy="560" r="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffb36b" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffb36b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="refl" x1="0" y1="660" x2="0" y2="900" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffc46b" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#ff7d4d" stop-opacity="0.15"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="64" x2="0" y2="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="tile"><rect x="64" y="64" width="896" height="896" rx="208"/></clipPath>
+    <clipPath id="above"><rect x="0" y="0" width="1024" height="640"/></clipPath>
+    <mask id="sunMask">
+      <rect width="1024" height="1024" fill="#fff"/>
+      <path d="M458 404 L458 596 Q458 618 478 607 L624 520 Q642 500 624 490 L478 393 Q458 382 458 404 Z" fill="#000"/>
+    </mask>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#0b0820" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#shadow)">
+    <rect x="64" y="64" width="896" height="896" rx="208" fill="url(#sky)"/>
+  </g>
+  <g clip-path="url(#tile)">
+    <rect x="0" y="0" width="1024" height="1024" fill="url(#sky)"/>
+    <circle cx="512" cy="560" r="420" fill="url(#glow)"/>
+    <!-- sun with play cut-out -->
+    <g clip-path="url(#above)">
+      <circle cx="512" cy="500" r="232" fill="url(#sun)" mask="url(#sunMask)"/>
+    </g>
+    <!-- sea -->
+    <rect x="0" y="640" width="1024" height="400" fill="url(#sea)"/>
+    <!-- sun reflection -->
+    <g fill="url(#refl)">
+      <rect x="312" y="664" width="400" height="18" rx="9"/>
+      <rect x="352" y="702" width="320" height="16" rx="8"/>
+      <rect x="398" y="738" width="228" height="14" rx="7"/>
+      <rect x="440" y="772" width="144" height="12" rx="6"/>
+      <rect x="474" y="804" width="76" height="10" rx="5"/>
+    </g>
+    <!-- pier -->
+    <g fill="#120c2e">
+      <rect x="40" y="610" width="360" height="26" rx="4"/>
+      <rect x="40" y="586" width="340" height="8" rx="4"/>
+      <rect x="110" y="592" width="8" height="22"/>
+      <rect x="200" y="592" width="8" height="22"/>
+      <rect x="290" y="592" width="8" height="22"/>
+      <rect x="372" y="592" width="8" height="22"/>
+      <rect x="96" y="636" width="16" height="90"/>
+      <rect x="186" y="636" width="16" height="78"/>
+      <rect x="276" y="636" width="16" height="66"/>
+      <rect x="364" y="636" width="16" height="56"/>
+      <!-- lamp -->
+      <rect x="368" y="520" width="8" height="70"/>
+      <rect x="356" y="502" width="32" height="12" rx="6"/>
+    </g>
+    <circle cx="372" cy="526" r="14" fill="#ffe7a3" opacity="0.9"/><circle cx="372" cy="526" r="34" fill="#ffe7a3" opacity="0.25"/>
+    <!-- horizon line -->
+    <rect x="0" y="638" width="1024" height="3" fill="#ffd38a" opacity="0.55"/>
+    <!-- glossy top -->
+    <rect x="64" y="64" width="896" height="460" fill="url(#shine)"/>
+  </g>
+  <rect x="66" y="66" width="892" height="892" rx="206" fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-width="4"/>
+</svg>
