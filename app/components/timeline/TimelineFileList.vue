@@ -62,7 +62,7 @@
             </div>
             <span class="tag is-light is-small">{{ i + 1 }}</span>
           </div>
-          <button class="delete" @click="removeRow(i)"/>
+          <button class="delete" title="削除" @click="confirmRemove(file.name) && removeRow(i)"/>
         </div>
         <TimelineFile
             :file="file"
@@ -79,6 +79,7 @@
 import {computed, nextTick, onUnmounted, ref, watch} from 'vue'
 import SortableList from "~/components/common/SortableList.vue";
 import NuxtIcon from "~/components/icon/NuxtIcon.vue";
+import {confirmRemove} from "~/utils/confirm";
 import type {TimelineLayout} from "~/composables/useTimelineLayout";
 
 /**

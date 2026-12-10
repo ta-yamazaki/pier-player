@@ -8,7 +8,7 @@
     </div>
   </nav>
 
-  <SortableList v-if="items.length > 0" :items="items" @remove="removeRow">
+  <SortableList v-if="items.length > 0" :items="items" :remove-message="removeMessage" @remove="removeRow">
     <template #default="{ item }">
       <ShowcaseVimeo
           :password="password"
@@ -61,14 +61,17 @@ const closeAll = () => {
   })
 }
 
-// 表示中・再生中の行を消すときだけ確認してウィンドウを閉じる（他の行を消しても投影は止めない）
+// 表示中・再生中の行は、確認文言でウィンドウも閉じることを伝える
+const removeMessage = (item: ShowcaseItem) =>
+    item.isViewed || item.isPlaying
+        ? `「${item.title}」は表示中です。映像を閉じて一覧から削除しますか？`
+        : `「${item.title}」を削除しますか？`
+
+// 表示中・再生中の行を消すときだけウィンドウを閉じる（他の行を消しても投影は止めない）
 const removeRow = (i: number) => {
   const item = items.value[i]
   if (!item) return
-  if (item.isViewed || item.isPlaying) {
-    if (!confirm(`「${item.title}」は表示中です。映像を閉じて一覧から削除しますか？`)) return
-    showcaseApi.closeVimeoShowcase()
-  }
+  if (item.isViewed || item.isPlaying) showcaseApi.closeVimeoShowcase()
   items.value.splice(i, 1)
 }
 

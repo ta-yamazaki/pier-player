@@ -57,7 +57,7 @@
           <NuxtIcon :name="isEditorOpen ? 'mdi:chevron-up' : 'mdi:chevron-down'"/>
         </span>
       </button>
-      <button class="delete is-flex-shrink-0" tabindex="-1" title="キューを削除" @click.stop="emit('remove')"/>
+      <button class="delete is-flex-shrink-0" tabindex="-1" title="キューを削除" @click.stop="confirmRemove(cue.name) && emit('remove')"/>
     </div>
     <!-- 編集（普段は閉じておき、必要な時に開く） -->
     <div v-if="isEditorOpen && cue.exists" class="mt-2 is-size-7 editor" @click.stop>
@@ -72,6 +72,7 @@ import NuxtIcon from "~/components/icon/NuxtIcon.vue";
 import CueClipStrip from "~/components/cue/CueClipStrip.vue";
 import type {CueItem} from "~/types/models";
 import {formatTimeText} from "~/utils/cue";
+import {confirmRemove} from "~/utils/confirm";
 
 /**
  * ポン出しリストの1件。設定の変更は update イベントで親へ渡す。

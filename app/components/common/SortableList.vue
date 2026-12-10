@@ -28,7 +28,7 @@
           <slot :index="i" :item="item"/>
         </td>
         <td class="cell-delete mx-1 px-0">
-          <button class="delete" @click="emit('remove', i)"/>
+          <button class="delete" title="削除" @click="onRemove(item, i)"/>
         </td>
       </tr>
       </tbody>
@@ -39,12 +39,13 @@
 <script lang="ts" setup>
 import {computed} from "vue";
 import NuxtIcon from "~/components/icon/NuxtIcon.vue";
+import {confirmRemove} from "~/utils/confirm";
 
 /**
  * 一覧テーブルの共通コンポーネント。
  * 「ドラッグハンドル｜行コンテンツ（デフォルトslot）｜削除ボタン」の3カラム構成。
  * 行の状態表示は item.isPlaying → is-live、item.isViewed → is-standby で統一。
- * 並べ替えは items を直接並び替える。削除は remove イベントを親が処理する。
+ * 並べ替えは items を直接並び替える。削除は確認ダイアログでOKのときだけ remove イベントを出し、親が処理する。
  */
 interface Props {
   /** 表示するリスト（並べ替えで直接変更される。各要素に安定した id が必要） */
@@ -58,12 +59,15 @@ interface Props {
    * 省略時は中身の幅に合わせて列が広がる。
    */
   shrinkContent?: boolean;
+  /** 削除確認の文言（省略時は item.title / item.name を使った共通文言） */
+  removeMessage?: (item: any) => string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   draggable: true,
   canDrag: undefined,
   shrinkContent: false,
+  removeMessage: undefined,
 });
 
 /**
@@ -74,6 +78,11 @@ type Emits = {
   (event: "remove", index: number): void;
 };
 const emit = defineEmits<Emits>();
+
+function onRemove(item: any, i: number) {
+  const ok = props.removeMessage ? confirm(props.removeMessage(item)) : confirmRemove(item.title ?? item.name)
+  if (ok) emit("remove", i)
+}
 
 const list = computed(() => props.items);
 const {dragIndex, dragStart, dragEnter, dragEnd} = useDragSort(list, props.canDrag);
