@@ -40,10 +40,8 @@ export const ShowcaseChannels = {
     open: 'openShowcaseVimeo',
     play: 'playShowcaseVimeo',
     close: 'closeShowcaseVimeo',
-    getPlayList: 'getShowcasePlayList',
-    storePlayList: 'storeShowcasePlayList',
-    getShowcase: 'getShowcase',
-    storeShowcase: 'storeShowcase',
+    getTabs: 'getShowcaseTabs',
+    storeTabs: 'storeShowcaseTabs',
 } as const
 
 // タイムラインモード
@@ -99,10 +97,22 @@ export const PraiseChannels = {
     storeSetList: 'storePraiseSetList',
 } as const
 
-// 変換モード（ピッチ・ラウドネス）
+// ポン出しモード（音の再生自体はレンダラーで行い、ここはリストと出力デバイスの永続化のみ）
+export const CueChannels = {
+    getTabs: 'getCueTabs',
+    storeTabs: 'storeCueTabs',
+    getCues: 'getCues',
+    storeCues: 'storeCues',
+    getOutputDevice: 'getCueOutputDevice',
+    storeOutputDevice: 'storeCueOutputDevice',
+} as const
+
+// 変換モード（ピッチ・ラウドネス・動画変換）
 export const ConvertChannels = {
     convertPitch: 'convert-pitch',
     convertProgress: 'convert-progress',
+    convertVideo: 'convert-video',
+    convertVideoProgress: 'convert-video-progress',
     getLoudness: 'getLoudness',
     normalize: 'normalize-loudness',
     normalizeProgress: 'normalize-progress',

@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
     <linearGradient id="sky" x1="0" y1="64" x2="0" y2="640" gradientUnits="userSpaceOnUse">
@@ -82,3 +83,9 @@
   </g>
   <rect x="66" y="66" width="892" height="892" rx="206" fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-width="4"/>
 </svg>
+=======
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><clipPath id="c"><rect x="32" y="32" width="448" height="448" rx="100"/></clipPath>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3CC6E8"/><stop offset="1" stop-color="#1676C9"/></linearGradient></defs><g clip-path="url(#c)"><rect x="32" y="32" width="448" height="448" fill="url(#bg)"/>
+<circle cx="256" cy="168" r="100" fill="#fff"/><path d="M232 124 L304 168 L232 212 Z" fill="#2A9FDB" stroke="#2A9FDB" stroke-width="14" stroke-linejoin="round"/>
+<g fill="#F2D9A8"><rect x="222" y="296" width="68" height="18" rx="9"/><rect x="194" y="342" width="124" height="22" rx="11"/><rect x="160" y="394" width="192" height="26" rx="13"/></g></g></svg>
+>>>>>>> c56fd93992662e20553ffe8b48c0fbe7abcbff13

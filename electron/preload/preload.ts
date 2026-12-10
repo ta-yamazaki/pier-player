@@ -3,6 +3,7 @@ import {
     CgmChannels,
     CommonChannels,
     ConvertChannels,
+    CueChannels,
     FileChannels,
     PraiseChannels,
     ShowcaseChannels,
@@ -78,10 +79,8 @@ export const showcaseApi = {
     playVimeoShowcase: () => ipcRenderer.invoke(ShowcaseChannels.play),
     closeVimeoShowcase: () => ipcRenderer.invoke(ShowcaseChannels.close),
 
-    getPlayList: () => ipcRenderer.invoke(ShowcaseChannels.getPlayList),
-    storePlayList: (vimeoList: any) => ipcRenderer.invoke(ShowcaseChannels.storePlayList, vimeoList),
-    getShowcase: () => ipcRenderer.invoke(ShowcaseChannels.getShowcase),
-    storeShowcase: (showcase: any) => ipcRenderer.invoke(ShowcaseChannels.storeShowcase, showcase),
+    getTabs: () => ipcRenderer.invoke(ShowcaseChannels.getTabs),
+    storeTabs: (tabs: any) => ipcRenderer.invoke(ShowcaseChannels.storeTabs, tabs),
 }
 contextBridge.exposeInMainWorld('showcaseApi', showcaseApi);
 
@@ -144,11 +143,27 @@ export const praiseApi = {
 contextBridge.exposeInMainWorld('praiseApi', praiseApi);
 
 /**
+ * ポン出しモード（リストと出力デバイスの永続化）
+ */
+export const cueApi = {
+    checkFilePath: (file: any) => ipcRenderer.invoke(FileChannels.checkFilePath, file),
+    getTabs: () => ipcRenderer.invoke(CueChannels.getTabs),
+    storeTabs: (tabs: { id: string, name: string }[]) => ipcRenderer.invoke(CueChannels.storeTabs, tabs),
+    getCues: (tabId: string) => ipcRenderer.invoke(CueChannels.getCues, tabId),
+    storeCues: (tabId: string, cues: any[]) => ipcRenderer.invoke(CueChannels.storeCues, tabId, cues),
+    getOutputDevice: (): Promise<string> => ipcRenderer.invoke(CueChannels.getOutputDevice),
+    storeOutputDevice: (deviceId: string) => ipcRenderer.invoke(CueChannels.storeOutputDevice, deviceId),
+};
+contextBridge.exposeInMainWorld('cueApi', cueApi);
+
+/**
  * 変換モード
  */
 export const convertApi = {
     convertPitch: (filePath: string, semitones: number) => ipcRenderer.invoke(ConvertChannels.convertPitch, filePath, semitones),
     onConvertProgress: listenData(ConvertChannels.convertProgress),
+    convertVideo: (filePath: string) => ipcRenderer.invoke(ConvertChannels.convertVideo, filePath),
+    onConvertVideoProgress: listenData(ConvertChannels.convertVideoProgress),
 
     getLoudness: (filePath: string) => ipcRenderer.invoke(ConvertChannels.getLoudness, filePath),
     normalize: (filePath: string, isVideo: boolean, isAudio: boolean) => ipcRenderer.invoke(ConvertChannels.normalize, filePath, isVideo, isAudio),
