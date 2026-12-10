@@ -7,6 +7,7 @@ export const CUE_DEFAULTS = {
     memo: "",
     volume: 100,
     startSec: 0,
+    endTrimSec: 0,
     fadeInSec: 0,
     fadeOutSec: 2,
     endFadeSec: 0,
@@ -28,6 +29,7 @@ export function normalizeCue(raw: Partial<CueItem> & FileMeta): CueItem {
         memo: typeof raw.memo === "string" ? raw.memo : CUE_DEFAULTS.memo,
         volume: clamp(numberOr(raw.volume, CUE_DEFAULTS.volume), 0, 100),
         startSec: Math.max(0, numberOr(raw.startSec, CUE_DEFAULTS.startSec)),
+        endTrimSec: Math.max(0, numberOr(raw.endTrimSec, CUE_DEFAULTS.endTrimSec)),
         fadeInSec: Math.max(0, numberOr(raw.fadeInSec, CUE_DEFAULTS.fadeInSec)),
         fadeOutSec: Math.max(0, numberOr(raw.fadeOutSec, CUE_DEFAULTS.fadeOutSec)),
         endFadeSec: Math.max(0, numberOr(raw.endFadeSec, CUE_DEFAULTS.endFadeSec)),
@@ -70,9 +72,9 @@ export function endFadeRemaining(currentSec: number, durationSec: number, endFad
     return Math.max(0, remaining)
 }
 
-// キュー番号（1始まり）の入力からリストの位置を求める。範囲外なら null
-export function cueIndexFromNumber(text: string, length: number): number | null {
-    if (!/^\d+$/.test(text)) return null
-    const index = Number(text) - 1
-    return index >= 0 && index < length ? index : null
+// 数字キー（1〜9、0＝10番）からリストの位置を求める。数字以外・範囲外なら null
+export function cueIndexFromKey(key: string, length: number): number | null {
+    if (!/^\d$/.test(key)) return null
+    const index = key === "0" ? 9 : Number(key) - 1
+    return index < length ? index : null
 }

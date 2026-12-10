@@ -106,7 +106,7 @@ IPC APIを追加する手順: ①`electron/ipc/channels.ts` にチャンネル�
 
 ### ポン出し（cue）モード
 
-演劇の音響用。音はElectron側ではなくレンダラーの Web Audio で鳴らす（`app/composables/useCuePlayer.ts`）。1回の再生ごとに `<audio>` → フェード用GainNode → 音量用GainNode → 出力 をつなぎ、複数キューを同時に鳴らせる。フェードは AudioParam のランプで行い、終端フェードは `timeupdate` で判定する（ウィンドウが裏に回っても効くよう `requestAnimationFrame` に頼らない）。出力デバイスは `AudioContext.setSinkId` で切り替える。キーボード操作（Space=GO、数字+Enter、Esc=全フェードアウト）は `app/pages/cue.vue`。Electron側に持つのはタブ・キューリスト・出力デバイスIDの永続化（`cueApi`）のみ。
+演劇の音響用。音はElectron側ではなくレンダラーの Web Audio で鳴らす（`app/composables/useCuePlayer.ts`）。1回の再生ごとに `<audio>` → フェード用GainNode → 音量用GainNode → 出力 をつなぎ、複数キューを同時に鳴らせる。フェードは AudioParam のランプで行い、終端フェードは `timeupdate` で判定する（ウィンドウが裏に回っても効くよう `requestAnimationFrame` に頼らない）。出力デバイスは `AudioContext.setSinkId` で切り替える。キーボード操作（Space=GO、数字キー1〜9・0=その番号を次のキューに、Esc=全フェードアウト）は `app/pages/cue.vue`。Electron側に持つのはタブ・キューリスト・出力デバイスIDの永続化（`cueApi`）のみ。
 
 ### データ永続化
 

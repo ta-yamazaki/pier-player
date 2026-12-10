@@ -97,9 +97,10 @@ export interface CueItem extends FileMeta {
   id: string
   memo: string // きっかけ等のメモ
   volume: number // 音量 0〜100（%）
-  startSec: number // 再生開始位置
-  fadeInSec: number // 再生開始時のフェードイン
-  fadeOutSec: number // 停止ボタン・Escでのフェードアウト
-  endFadeSec: number // 音源の終わりに合わせて自動でフェードアウトする秒数（0で無効）
+  startSec: number // 冒頭カット（再生開始位置）
+  endTrimSec: number // 末尾カット（終わりから何秒手前で止めるか）
+  fadeInSec: number // フェードイン（冒頭カット位置から）
+  fadeOutSec: number // 停止ボタン・Escで止めるときのフェードアウト（画面では編集しない）
+  endFadeSec: number // フェードアウト（末尾カット位置で0になる。0で無効）
   durationSec?: number // 音源の長さ（追加時に読み取ったキャッシュ）
 }

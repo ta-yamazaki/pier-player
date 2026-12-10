@@ -32,9 +32,8 @@
         <span :class="voices.length > 0 ? 'on-air' : 'standby'" class="chip">
           <span class="dot"/>{{ voices.length > 0 ? `ON AIR ${voices.length}` : 'STANDBY' }}
         </span>
-        <span class="number-entry" title="数字を打ってEnterでその番号を再生">
-          CUE <strong>{{ numberBuffer || '--' }}</strong>
-          <span class="next-cue">次: {{ standbyIndex < cues.length ? standbyIndex + 1 : '（終了）' }}</span>
+        <span class="next-cue" title="Spaceで再生するキュー">
+          次 <strong>{{ standbyIndex < cues.length ? standbyIndex + 1 : '--' }}</strong>
         </span>
       </div>
       <p v-if="voices.length === 0" class="note">再生中の音はありません</p>
@@ -47,7 +46,7 @@
           </span>
           <button
 class="button is-small is-warning is-light" tabindex="-1"
-                  title="フェードアウト（もう一度押すと即停止）" @click="fadeOutVoice(voice.id)">FO
+                  title="フェードアウトして止める（もう一度押すと即停止）" @click="fadeOutVoice(voice.id)">FO
           </button>
           <button class="button is-small is-danger" tabindex="-1" title="即停止" @click="stopVoice(voice.id)">停止</button>
         </div>
@@ -55,41 +54,24 @@ class="button is-small is-warning is-light" tabindex="-1"
       </div>
     </section>
 
-    <div v-if="cues.length > 0" class="box py-1 px-2">
-      <table class="table my-2 is-fullwidth cue-table">
-        <thead>
-        <tr>
-          <th/>
-          <th class="has-text-right">No.</th>
-          <th/>
-          <th>きっかけ / ファイル</th>
-          <th>音量</th>
-          <th>開始位置</th>
-          <th title="フェードイン（秒）">FI秒</th>
-          <th title="停止時のフェードアウト（秒）">FO秒</th>
-          <th title="音源の終わりに合わせたフェードアウト（秒）">終端FO秒</th>
-          <th/>
-        </tr>
-        </thead>
-        <tbody>
-        <CueRow
-            v-for="(cue, i) in cues"
-            :key="cue.id"
-            :cue="cue"
-            :dragging="i === dragIndex"
-            :number="i + 1"
-            :playing="isCuePlaying(cue.id)"
-            :standby="i === standbyIndex"
-            @dragend="dragEnd()"
-            @dragenter="dragEnter(i)"
-            @dragstart="dragStart(i)"
-            @fade-out="fadeOutCue(cue.id)"
-            @play="fire(i)"
-            @remove="removeCue(i)"
-            @select="standbyIndex = i"
-            @update="updateCue(cue, $event)"/>
-        </tbody>
-      </table>
+    <div v-if="cues.length > 0" ref="listRef">
+      <CueRow
+          v-for="(cue, i) in cues"
+          :key="cue.id"
+          :cue="cue"
+          :dragging="i === dragIndex"
+          :number="i + 1"
+          :playhead-sec="playheadOf(cue.id)"
+          :playing="isCuePlaying(cue.id)"
+          :standby="i === standbyIndex"
+          @dragend="dragEnd()"
+          @dragenter="dragEnter(i)"
+          @dragstart="dragStart(i)"
+          @fade-out="fadeOutCue(cue.id)"
+          @play="fire(i)"
+          @remove="removeCue(i)"
+          @select="standbyIndex = i"
+          @update="updateCue(cue, $event)"/>
     </div>
     <p v-else class="empty-state">音源ファイルをドロップしてキューを追加してください</p>
 
@@ -98,20 +80,20 @@ class="button is-small is-warning is-light" tabindex="-1"
       <ul class="mt-0">
         <li><kbd>Space</kbd> … 次のキュー（水色の行）を再生して、次へ進む</li>
         <li><kbd>↑</kbd> <kbd>↓</kbd> … 次に再生するキューを選ぶ</li>
-        <li>数字 → <kbd>Enter</kbd> … その番号のキューを再生（<kbd>Backspace</kbd>で1文字消す）</li>
-        <li><kbd>Esc</kbd> … 全部フェードアウト（フェード中にもう一度押すと即停止）</li>
+        <li><kbd>1</kbd>〜<kbd>9</kbd>、<kbd>0</kbd>（10番） … その番号のキューを次に再生するキューにする</li>
+        <li><kbd>Esc</kbd> … 全部フェードアウトして止める（フェード中にもう一度押すと即停止）</li>
       </ul>
     </div>
   </div>
 </template>
 
 <script lang="ts" setup>
-import {onMounted, onUnmounted, ref, toRaw, watch} from 'vue'
+import {nextTick, onMounted, onUnmounted, ref, toRaw, watch} from 'vue'
 import EditableTabs from "~/components/common/EditableTabs.vue";
 import FileDropInput from "~/components/input/FileDropInput.vue";
 import CueRow from "~/components/cue/CueRow.vue";
 import type {CueItem, CueTab} from "~/types/models";
-import {cueIndexFromNumber, formatTimeText, normalizeCue} from "~/utils/cue";
+import {cueIndexFromKey, formatTimeText, normalizeCue} from "~/utils/cue";
 import {useCuePlayer, type VoiceState} from "~/composables/useCuePlayer";
 import {useNotification} from "~/composables/useNotification";
 
@@ -219,11 +201,24 @@ function go() {
 }
 
 function stateLabel(state: VoiceState) {
-  return {playing: "", fadingOut: "フェードアウト中", endFading: "終端フェード中"}[state]
+  return {playing: "", fadingOut: "停止中", endFading: "フェードアウト中"}[state]
+}
+
+// そのキューで最後に鳴らした音の再生位置（鳴っていなければ null）
+function playheadOf(cueId: string) {
+  const playing = voices.value.filter(v => v.cueId === cueId)
+  return playing.length > 0 ? playing[playing.length - 1]!.currentSec : null
 }
 
 /* -------------------- キーボード -------------------- */
-const numberBuffer = ref("")
+const listRef = ref<HTMLElement | null>(null)
+
+// 次に再生するキューを選び、画面内に見えるようにする
+async function selectStandby(index: number) {
+  standbyIndex.value = index
+  await nextTick()
+  listRef.value?.children[index]?.scrollIntoView({block: "center", behavior: "smooth"})
+}
 
 // 文字入力を受け付ける要素にフォーカスがあるときはショートカットを無効にする
 function isTextInput(el: EventTarget | null) {
@@ -245,33 +240,21 @@ function onKeydown(e: KeyboardEvent) {
 
 function handleKey(key: string) {
   if (/^\d$/.test(key)) {
-    numberBuffer.value = (numberBuffer.value + key).slice(-3)
+    const index = cueIndexFromKey(key, cues.value.length)
+    if (index !== null) selectStandby(index)
     return true
   }
   switch (key) {
     case " ":
       go()
       return true
-    case "Enter": {
-      if (!numberBuffer.value) return false
-      const index = cueIndexFromNumber(numberBuffer.value, cues.value.length)
-      if (index === null) notifyError(`キュー ${numberBuffer.value} はありません`)
-      else fire(index)
-      numberBuffer.value = ""
-      return true
-    }
-    case "Backspace":
-      if (!numberBuffer.value) return false
-      numberBuffer.value = numberBuffer.value.slice(0, -1)
-      return true
     case "ArrowUp":
-      standbyIndex.value = Math.max(0, standbyIndex.value - 1)
+      selectStandby(Math.max(0, standbyIndex.value - 1))
       return true
     case "ArrowDown":
-      standbyIndex.value = Math.min(cues.value.length, standbyIndex.value + 1)
+      selectStandby(Math.min(cues.value.length, standbyIndex.value + 1))
       return true
     case "Escape":
-      numberBuffer.value = ""
       fadeOutAll()
       return true
   }
@@ -330,22 +313,18 @@ onUnmounted(() => {
   z-index: 10;
 }
 
-.number-entry {
+.next-cue {
   font-family: var(--pp-font-mono);
   font-size: 0.8rem;
   color: var(--pp-fog);
 }
 
-.number-entry strong {
+.next-cue strong {
   font-size: 1.2rem;
   color: var(--pp-text);
   display: inline-block;
   min-width: 2.5em;
   text-align: center;
-}
-
-.next-cue {
-  margin-left: 0.75rem;
 }
 
 .voice + .voice {
@@ -373,8 +352,4 @@ onUnmounted(() => {
   color: var(--pp-amber);
 }
 
-.cue-table th {
-  font-size: 0.72rem;
-  white-space: nowrap;
-}
 </style>

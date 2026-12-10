@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {cueIndexFromNumber, endFadeRemaining, formatTimeText, normalizeCue, parseTimeText} from '../app/utils/cue'
+import {cueIndexFromKey, endFadeRemaining, formatTimeText, normalizeCue, parseTimeText} from '../app/utils/cue'
 
 const file = {path: "C:\\a.mp3", name: "a.mp3", type: "audio/mpeg", exists: true}
 
@@ -7,7 +7,7 @@ describe('normalizeCue', () => {
     it('未設定の項目に既定値を入れ、idを採番する', () => {
         const cue = normalizeCue(file)
         expect(cue.id).toBeTruthy()
-        expect(cue).toMatchObject({memo: "", volume: 100, startSec: 0, fadeInSec: 0, fadeOutSec: 2, endFadeSec: 0})
+        expect(cue).toMatchObject({memo: "", volume: 100, startSec: 0, endTrimSec: 0, fadeInSec: 0, fadeOutSec: 2, endFadeSec: 0})
     })
 
     it('保存済みの値とidは保持する', () => {
@@ -16,9 +16,10 @@ describe('normalizeCue', () => {
     })
 
     it('範囲外・不正な値を補正する', () => {
-        const cue = normalizeCue({...file, volume: 150, startSec: -3, fadeInSec: NaN, endFadeSec: "x" as unknown as number})
+        const cue = normalizeCue({...file, volume: 150, startSec: -3, endTrimSec: -1, fadeInSec: NaN, endFadeSec: "x" as unknown as number})
         expect(cue.volume).toBe(100)
         expect(cue.startSec).toBe(0)
+        expect(cue.endTrimSec).toBe(0)
         expect(cue.fadeInSec).toBe(0)
         expect(cue.endFadeSec).toBe(0)
     })
@@ -63,15 +64,17 @@ describe('endFadeRemaining', () => {
     })
 })
 
-describe('cueIndexFromNumber', () => {
-    it('1始まりの番号を位置にする', () => {
-        expect(cueIndexFromNumber("1", 3)).toBe(0)
-        expect(cueIndexFromNumber("3", 3)).toBe(2)
+describe('cueIndexFromKey', () => {
+    it('1〜9は1始まりの番号、0は10番', () => {
+        expect(cueIndexFromKey("1", 12)).toBe(0)
+        expect(cueIndexFromKey("9", 12)).toBe(8)
+        expect(cueIndexFromKey("0", 12)).toBe(9)
     })
 
-    it('範囲外は null', () => {
-        expect(cueIndexFromNumber("0", 3)).toBeNull()
-        expect(cueIndexFromNumber("4", 3)).toBeNull()
-        expect(cueIndexFromNumber("", 3)).toBeNull()
+    it('範囲外・数字以外は null', () => {
+        expect(cueIndexFromKey("4", 3)).toBeNull()
+        expect(cueIndexFromKey("0", 9)).toBeNull()
+        expect(cueIndexFromKey("12", 20)).toBeNull()
+        expect(cueIndexFromKey("a", 3)).toBeNull()
     })
 })

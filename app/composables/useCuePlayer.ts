@@ -30,11 +30,16 @@ interface VoiceNodes {
   fade: GainNode
   level: GainNode
   endFadeSec: number
+  endTrimSec: number
+  // 末尾カット位置での停止を予約済みか
+  endScheduled: boolean
   disposeTimer?: ReturnType<typeof setTimeout>
 }
 
 // 再生中にフェードを途中で切り替えたときに、プツッとならないよう最低限かける秒数
 const MIN_RAMP_SEC = 0.03
+// 末尾カット位置の何秒前から停止を予約するか（timeupdate の間隔 約0.25秒より長く）
+const END_SCHEDULE_AHEAD_SEC = 0.6
 
 export function useCuePlayer() {
   const voices = ref<Voice[]>([])
@@ -91,7 +96,12 @@ export function useCuePlayer() {
       durationSec: cue.durationSec ?? NaN,
       fadeOutSec: cue.fadeOutSec,
     }
-    const voiceNodes: VoiceNodes = markRaw({audio, source, fade, level, endFadeSec: cue.endFadeSec})
+    const voiceNodes: VoiceNodes = markRaw({
+      audio, source, fade, level,
+      endFadeSec: cue.endFadeSec,
+      endTrimSec: cue.endTrimSec,
+      endScheduled: false,
+    })
     nodes.set(voice.id, voiceNodes)
     voices.value.push(voice)
 
@@ -99,7 +109,7 @@ export function useCuePlayer() {
       await waitForMetadata(audio)
       if (!nodes.has(voice.id)) return // 読み込み中に止められた
       const v = findVoice(voice.id)!
-      v.durationSec = audio.duration
+      v.durationSec = endOf(voiceNodes)
       if (cue.startSec > 0) audio.currentTime = Math.min(cue.startSec, audio.duration)
 
       const now = ctx.currentTime
@@ -128,15 +138,42 @@ export function useCuePlayer() {
     })
   }
 
-  // 音源の終わりに合わせたフェードアウト（timeupdate は裏に回っても発火する）
+  // 鳴り終わる位置（末尾カットを除いた位置）
+  function endOf(n: VoiceNodes) {
+    return Math.max(0, n.audio.duration - n.endTrimSec)
+  }
+
+  // 終わりに合わせたフェードアウトと、末尾カット位置での停止（timeupdate は裏に回っても発火する）
   function checkEndFade(voiceId: string) {
     const voice = findVoice(voiceId)
     const n = nodes.get(voiceId)
-    if (!voice || !n || voice.state !== "playing") return
-    const remaining = endFadeRemaining(n.audio.currentTime, n.audio.duration, n.endFadeSec)
-    if (remaining === null) return
-    voice.state = "endFading"
-    rampTo(n.fade, 0, Math.max(remaining, MIN_RAMP_SEC))
+    if (!voice || !n || voice.state === "fadingOut") return
+    const end = endOf(n)
+
+    if (voice.state === "playing") {
+      const remaining = endFadeRemaining(n.audio.currentTime, end, n.endFadeSec)
+      if (remaining !== null) {
+        voice.state = "endFading"
+        rampTo(n.fade, 0, Math.max(remaining, MIN_RAMP_SEC))
+      }
+    }
+
+    // 末尾カットがあるときは、カット位置で無音になるようAudioParamで予約してから捨てる
+    if (n.endTrimSec <= 0 || n.endScheduled) return
+    const remaining = end - n.audio.currentTime
+    if (remaining > END_SCHEDULE_AHEAD_SEC) return
+    n.endScheduled = true
+    const param = n.fade.gain
+    const endTime = n.fade.context.currentTime + Math.max(remaining, MIN_RAMP_SEC)
+    if (voice.state === "playing") {
+      // フェードアウト無しなら、プツッとならない最小限のランプで切る
+      const rampStart = Math.max(n.fade.context.currentTime, endTime - MIN_RAMP_SEC)
+      if (typeof param.cancelAndHoldAtTime === "function") param.cancelAndHoldAtTime(rampStart)
+      else param.setValueAtTime(param.value, rampStart)
+      param.linearRampToValueAtTime(0, endTime)
+    }
+    clearTimeout(n.disposeTimer)
+    n.disposeTimer = setTimeout(() => dispose(voiceId), Math.max(remaining, 0) * 1000 + 50)
   }
 
   /* -------------------- 停止・フェードアウト -------------------- */

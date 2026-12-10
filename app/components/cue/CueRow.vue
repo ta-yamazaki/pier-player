@@ -1,105 +1,80 @@
 <template>
-  <tr
-      :class="{'is-standby': standby && !playing, 'is-live': playing, 'dragging': dragging, 'is-missing-row': !cue.exists}"
-      class="cue-row"
-      @click="emit('select')">
-    <td
-        class="cell-drag is-draggable"
-        draggable="true"
-        @dragend="emit('dragend')"
-        @dragenter="emit('dragenter')"
-        @dragstart="emit('dragstart')"
-        @dragover.prevent>
-      <NuxtIcon class="m-0 drag-handle" name="ic:baseline-drag-indicator"/>
-    </td>
-    <td class="cell-number">
-      <span class="cue-number">{{ number }}</span>
-    </td>
-    <td class="cell-play">
+  <div
+      :class="{'is-standby': standby && !playing, 'is-live': playing, 'dragging': dragging, 'is-missing': !cue.exists}"
+      class="box p-2 mb-1 cue-card"
+      @click="emit('select')"
+      @dragenter="emit('dragenter')"
+      @dragover.prevent>
+    <div class="is-flex is-align-items-center is-gap-1">
+      <span
+          class="is-draggable is-flex-shrink-0"
+          draggable="true"
+          @dragend="emit('dragend')"
+          @dragstart="emit('dragstart')">
+        <NuxtIcon class="m-0 drag-handle" name="ic:baseline-drag-indicator"/>
+      </span>
+      <span class="cue-number is-flex-shrink-0">{{ number }}</span>
       <button
           v-if="playing"
-          class="button is-small is-danger"
+          class="button is-small is-danger is-flex-shrink-0"
           tabindex="-1"
-          title="フェードアウト（もう一度押すと即停止）"
+          title="フェードアウトして止める（もう一度押すと即停止）"
           @click.stop="emit('fadeOut')">
         <NuxtIcon name="mdi:stop" size="18"/>
       </button>
       <button
           v-else
           :disabled="!cue.exists"
-          class="button is-small is-primary"
+          class="button is-small is-primary is-flex-shrink-0"
           tabindex="-1"
           title="再生"
           @click.stop="emit('play')">
         <NuxtIcon name="mdi:play" size="18"/>
       </button>
-    </td>
-    <td class="cell-name">
-      <input
-          :value="cue.memo"
-          class="input is-small memo-input"
-          placeholder="きっかけメモ（例: M1 開演）"
-          type="text"
-          @change="update({memo: ($event.target as HTMLInputElement).value})"
-          @click.stop>
-      <p :title="cue.path" class="file-name">
-        <span v-if="!cue.exists" class="has-text-danger">ファイルが見つかりません：</span>{{ cue.name }}
-        <span class="duration">{{ formatTimeText(cue.durationSec) }}</span>
-      </p>
-    </td>
-    <td class="cell-volume">
-      <div class="is-flex is-align-items-center is-gap-1">
+      <div class="is-flex-grow-1 cue-title">
+        <p :title="cue.path" class="file-name">
+          <span v-if="!cue.exists" class="has-text-danger">ファイルが見つかりません：</span>{{ cue.name }}
+          <span class="duration">{{ formatTimeText(cue.durationSec) }}</span>
+        </p>
         <input
-            :value="cue.volume"
-            class="volume-range"
-            max="100"
-            min="0"
-            step="1"
-            tabindex="-1"
-            type="range"
-            @click.stop
-            @input="update({volume: Number(($event.target as HTMLInputElement).value)})">
-        <span class="volume-value">{{ cue.volume }}%</span>
+            :value="cue.memo"
+            class="input is-small memo-input mt-1"
+            placeholder="きっかけメモ（例: M1 開演）"
+            type="text"
+            @change="emit('update', {memo: ($event.target as HTMLInputElement).value})"
+            @click.stop>
       </div>
-    </td>
-    <td class="cell-time">
-      <input
-          :value="formatTimeText(cue.startSec)"
-          class="input is-small"
-          title="再生開始位置（例: 1:23.5）"
-          type="text"
-          @change="changeStart($event)"
-          @click.stop>
-    </td>
-    <td class="cell-sec">
-      <input
-:value="cue.fadeInSec" class="input is-small" min="0" step="0.5" title="フェードイン（秒）" type="number"
-             @change="changeSec('fadeInSec', $event)" @click.stop>
-    </td>
-    <td class="cell-sec">
-      <input
-:value="cue.fadeOutSec" class="input is-small" min="0" step="0.5" title="停止時のフェードアウト（秒）"
-             type="number" @change="changeSec('fadeOutSec', $event)" @click.stop>
-    </td>
-    <td class="cell-sec">
-      <input
-:value="cue.endFadeSec" class="input is-small" min="0" step="0.5"
-             title="音源の終わりに合わせたフェードアウト（秒）。0でなし" type="number"
-             @change="changeSec('endFadeSec', $event)" @click.stop>
-    </td>
-    <td class="cell-delete">
-      <button class="delete" tabindex="-1" title="キューを削除" @click.stop="emit('remove')"/>
-    </td>
-  </tr>
+      <span v-if="!isEditorOpen && summary" class="summary is-flex-shrink-0">
+        {{ summary }}
+      </span>
+      <button
+          :title="isEditorOpen ? '編集を閉じる' : '編集を開く'"
+          class="button is-small is-ghost px-1 is-flex-shrink-0"
+          tabindex="-1"
+          @click.stop="isEditorOpen = !isEditorOpen">
+        <span>編集</span>
+        <span class="icon is-small">
+          <NuxtIcon :name="isEditorOpen ? 'mdi:chevron-up' : 'mdi:chevron-down'"/>
+        </span>
+      </button>
+      <button class="delete is-flex-shrink-0" tabindex="-1" title="キューを削除" @click.stop="emit('remove')"/>
+    </div>
+    <!-- 編集（普段は閉じておき、必要な時に開く） -->
+    <div v-if="isEditorOpen && cue.exists" class="mt-2 is-size-7 editor" @click.stop>
+      <CueClipStrip :cue="cue" :playhead-sec="playheadSec" @update="emit('update', $event)"/>
+    </div>
+  </div>
 </template>
 
 <script lang="ts" setup>
+import {computed, ref} from 'vue'
 import NuxtIcon from "~/components/icon/NuxtIcon.vue";
+import CueClipStrip from "~/components/cue/CueClipStrip.vue";
 import type {CueItem} from "~/types/models";
-import {formatTimeText, parseTimeText} from "~/utils/cue";
+import {formatTimeText} from "~/utils/cue";
 
 /**
- * ポン出しリストの1行。設定の変更は update イベントで親へ渡す。
+ * ポン出しリストの1件。設定の変更は update イベントで親へ渡す。
  */
 interface Props {
   cue: CueItem;
@@ -107,6 +82,8 @@ interface Props {
   standby: boolean;
   playing: boolean;
   dragging: boolean;
+  // 鳴っている位置（鳴っていなければ null）
+  playheadSec: number | null;
 }
 
 const props = defineProps<Props>();
@@ -117,106 +94,65 @@ type Emits = {
 };
 const emit = defineEmits<Emits>();
 
-function update(value: Partial<CueItem>) {
-  emit("update", value)
-}
+// 編集部分の開閉（表示上の状態なので永続化しない）
+const isEditorOpen = ref(false)
 
-function changeStart(e: Event) {
-  const input = e.target as HTMLInputElement
-  const sec = parseTimeText(input.value)
-  if (sec === null) {
-    input.value = formatTimeText(props.cue.startSec) // 解釈できない入力は元に戻す
-    return
-  }
-  update({startSec: sec})
-  input.value = formatTimeText(sec)
-}
-
-function changeSec(key: "fadeInSec" | "fadeOutSec" | "endFadeSec", e: Event) {
-  const input = e.target as HTMLInputElement
-  const sec = Math.max(0, Number(input.value) || 0)
-  update({[key]: sec})
-  input.value = String(sec)
-}
+// 編集を閉じているときに出す、カット・フェードの要約（設定が無ければ空）
+const summary = computed(() => {
+  const c = props.cue
+  const parts: string[] = []
+  if (c.startSec > 0 || c.endTrimSec > 0) parts.push(`カット ${c.startSec} / ${c.endTrimSec}`)
+  if (c.fadeInSec > 0 || c.endFadeSec > 0) parts.push(`フェード ${c.fadeInSec} / ${c.endFadeSec}`)
+  return parts.join(" · ")
+})
 </script>
 
 <style scoped>
-.cue-row td {
-  vertical-align: middle;
-}
-
-.cell-drag {
-  width: 1.5rem;
-  padding-left: 0.25rem;
-  padding-right: 0;
-}
-
-.cell-number {
-  width: 2.5rem;
-  text-align: right;
+.cue-card.is-standby {
+  border-color: var(--pp-cyan);
+  background: var(--pp-cyan-soft);
+  box-shadow: inset 3px 0 0 var(--pp-cyan);
 }
 
 .cue-number {
   font-family: var(--pp-font-mono);
   font-size: 1.1rem;
   font-weight: 700;
-}
-
-.cell-play {
-  width: 3rem;
-}
-
-.cell-name {
-  min-width: 12rem;
-}
-
-.memo-input {
-  font-weight: 600;
-}
-
-.file-name {
-  font-size: 0.72rem;
-  color: var(--pp-fog);
-  margin-top: 0.2rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 28rem;
-}
-
-.duration {
-  font-family: var(--pp-font-mono);
-  margin-left: 0.5em;
-}
-
-.cell-volume {
-  width: 11rem;
-}
-
-.volume-range {
-  width: 7rem;
-}
-
-.volume-value {
-  font-family: var(--pp-font-mono);
-  font-size: 0.75rem;
-  width: 2.8rem;
+  min-width: 2rem;
   text-align: right;
 }
 
-.cell-time {
-  width: 5.5rem;
+.cue-title {
+  min-width: 0;
 }
 
-.cell-sec {
-  width: 4.5rem;
+.file-name {
+  font-size: 1rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.cell-delete {
-  width: 1.5rem;
+.duration,
+.summary {
+  font-family: var(--pp-font-mono);
 }
 
-.is-missing-row {
-  opacity: 0.6;
+.duration {
+  margin-left: 0.5em;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--pp-fog);
+}
+
+.summary {
+  font-size: 0.72rem;
+  color: var(--pp-fog);
+  white-space: nowrap;
+}
+
+.editor {
+  color: var(--pp-fog);
 }
 </style>
