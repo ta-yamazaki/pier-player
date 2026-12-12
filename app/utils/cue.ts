@@ -78,3 +78,25 @@ export function cueIndexFromKey(key: string, length: number): number | null {
     const index = key === "0" ? 9 : Number(key) - 1
     return index < length ? index : null
 }
+
+/**
+ * 途中から鳴らすときのフェードイン。フェードインの途中から始めたら、その時点の音量から残りをランプする
+ * @param offsetSec 開始位置（冒頭カット位置）からどれだけ進んだ位置から鳴らすか
+ * @returns 鳴らし始めの音量（0〜1）と、1まで上げるのにかける秒数（0ならランプなし）
+ */
+export function fadeInFrom(offsetSec: number, fadeInSec: number): { gain: number, rampSec: number } {
+    if (!(fadeInSec > 0) || offsetSec >= fadeInSec) return {gain: 1, rampSec: 0}
+    const offset = Math.max(0, offsetSec)
+    return {gain: offset / fadeInSec, rampSec: fadeInSec - offset}
+}
+
+/**
+ * 波形上のカーソル位置を、有効区間（冒頭カット〜末尾カット）の中に収める
+ * @returns 収めた秒数。尺が分からなければ null
+ */
+export function clampCursor(sec: number, cue: Pick<CueItem, "startSec" | "endTrimSec" | "durationSec">): number | null {
+    const dur = cue.durationSec
+    if (typeof dur !== "number" || !Number.isFinite(dur) || dur <= 0) return null
+    const end = Math.max(cue.startSec, dur - cue.endTrimSec)
+    return Math.min(Math.max(sec, cue.startSec), end)
+}

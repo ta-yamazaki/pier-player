@@ -30,7 +30,7 @@
     <section class="box on-air-panel mt-4">
       <div class="is-flex is-align-items-center is-justify-content-space-between mb-2">
         <span :class="voices.length > 0 ? 'on-air' : 'standby'" class="chip">
-          <span class="dot"/>{{ voices.length > 0 ? `ON AIR ${voices.length}` : 'STANDBY' }}
+          <span class="dot"/>{{ voices.length > 0 ? 'ON AIR' : 'STANDBY' }}
         </span>
         <span class="next-cue" title="Spaceで再生するキュー">
           次 <strong>{{ standbyIndex < cues.length ? standbyIndex + 1 : '--' }}</strong>
@@ -59,6 +59,7 @@ class="button is-small is-warning is-light" tabindex="-1"
           v-for="(cue, i) in cues"
           :key="cue.id"
           :cue="cue"
+          :cursor-sec="cursors[cue.id] ?? null"
           :dragging="i === dragIndex"
           :number="i + 1"
           :playhead-sec="playheadOf(cue.id)"
@@ -70,6 +71,7 @@ class="button is-small is-warning is-light" tabindex="-1"
           @fade-out="fadeOutCue(cue.id)"
           @play="fire(i)"
           @remove="removeCue(i)"
+          @set-cursor="setCursor(cue.id, $event)"
           @select="standbyIndex = i"
           @update="updateCue(cue, $event)"/>
     </div>
@@ -93,7 +95,7 @@ import EditableTabs from "~/components/common/EditableTabs.vue";
 import FileDropInput from "~/components/input/FileDropInput.vue";
 import CueRow from "~/components/cue/CueRow.vue";
 import type {CueItem, CueTab} from "~/types/models";
-import {cueIndexFromKey, formatTimeText, normalizeCue} from "~/utils/cue";
+import {clampCursor, cueIndexFromKey, formatTimeText, normalizeCue} from "~/utils/cue";
 import {useCuePlayer, type VoiceState} from "~/composables/useCuePlayer";
 import {useNotification} from "~/composables/useNotification";
 
@@ -117,6 +119,13 @@ const removeTabMessage = (tab: { name: string }) =>
 const cues = ref<CueItem[]>([])
 const standbyIndex = ref(0)
 let loadedTabId = ""
+// 編集部分の波形クリックで置いたカーソル（キューID→秒）。表示上の状態なので永続化しない
+const cursors = ref<Record<string, number>>({})
+
+function setCursor(cueId: string, sec: number | null) {
+  const {[cueId]: _, ...rest} = cursors.value
+  cursors.value = sec === null ? rest : {...rest, [cueId]: sec}
+}
 
 // タブを切り替えても鳴っている音は止めない（再生中パネルから止められる）
 watch(selectedTabId, async (tabId) => {
@@ -126,6 +135,7 @@ watch(selectedTabId, async (tabId) => {
   if (selectedTabId.value !== tabId) return // 読み込み中に別のタブへ切り替えられた
   cues.value = loaded
   standbyIndex.value = 0
+  cursors.value = {}
   loadedTabId = tabId
   fillDurations(loaded)
 })
@@ -150,12 +160,16 @@ async function addFiles(files: File[]) {
 function updateCue(cue: CueItem, value: Partial<CueItem>) {
   Object.assign(cue, value)
   if (value.volume !== undefined) setCueVolume(cue.id, value.volume)
+  // カットを変えたら、カーソルが有効区間からはみ出さないよう収め直す
+  const cursor = cursors.value[cue.id]
+  if (cursor !== undefined) setCursor(cue.id, clampCursor(cursor, cue))
 }
 
 function removeCue(i: number) {
   const cue = cues.value[i]
   if (!cue) return
   fadeOutCue(cue.id)
+  setCursor(cue.id, null)
   cues.value.splice(i, 1)
   if (standbyIndex.value > i) standbyIndex.value--
 }
@@ -189,7 +203,8 @@ async function fire(index: number) {
     return
   }
   try {
-    await play(cue)
+    // カーソルを置いていればそこから鳴らす
+    await play(cue, cursors.value[cue.id])
   } catch (e) {
     console.error(e)
     notifyError(`再生できませんでした: ${cue.name}`)

@@ -51,7 +51,7 @@
           :title="isEditorOpen ? '編集を閉じる' : '編集を開く'"
           class="button is-small is-ghost px-1 is-flex-shrink-0"
           tabindex="-1"
-          @click.stop="isEditorOpen = !isEditorOpen">
+          @click.stop="toggleEditor()">
         <span>編集</span>
         <span class="icon is-small">
           <NuxtIcon :name="isEditorOpen ? 'mdi:chevron-up' : 'mdi:chevron-down'"/>
@@ -61,7 +61,12 @@
     </div>
     <!-- 編集（普段は閉じておき、必要な時に開く） -->
     <div v-if="isEditorOpen && cue.exists" class="mt-2 is-size-7 editor" @click.stop>
-      <CueClipStrip :cue="cue" :playhead-sec="playheadSec" @update="emit('update', $event)"/>
+      <CueClipStrip
+          :cue="cue"
+          :cursor-sec="cursorSec"
+          :playhead-sec="playheadSec"
+          @set-cursor="emit('setCursor', $event)"
+          @update="emit('update', $event)"/>
     </div>
   </div>
 </template>
@@ -85,18 +90,27 @@ interface Props {
   dragging: boolean;
   // 鳴っている位置（鳴っていなければ null）
   playheadSec: number | null;
+  // 波形上のカーソル位置（置いていなければ null）
+  cursorSec: number | null;
 }
 
 const props = defineProps<Props>();
 
 type Emits = {
   (event: "update", value: Partial<CueItem>): void;
+  (event: "setCursor", value: number | null): void;
   (event: "play" | "fadeOut" | "select" | "remove" | "dragstart" | "dragenter" | "dragend"): void;
 };
 const emit = defineEmits<Emits>();
 
 // 編集部分の開閉（表示上の状態なので永続化しない）
 const isEditorOpen = ref(false)
+
+// 編集を閉じたらカーソルも外す（本番で途中から鳴ってしまわないように）
+function toggleEditor() {
+  isEditorOpen.value = !isEditorOpen.value
+  if (!isEditorOpen.value) emit("setCursor", null)
+}
 
 // 編集を閉じているときに出す、カット・フェードの要約（設定が無ければ空）
 const summary = computed(() => {

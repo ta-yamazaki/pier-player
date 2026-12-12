@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {cueIndexFromKey, endFadeRemaining, formatTimeText, normalizeCue, parseTimeText} from '../app/utils/cue'
+import {clampCursor, cueIndexFromKey, endFadeRemaining, fadeInFrom, formatTimeText, normalizeCue, parseTimeText} from '../app/utils/cue'
 
 const file = {path: "C:\\a.mp3", name: "a.mp3", type: "audio/mpeg", exists: true}
 
@@ -76,5 +76,34 @@ describe('cueIndexFromKey', () => {
         expect(cueIndexFromKey("0", 9)).toBeNull()
         expect(cueIndexFromKey("12", 20)).toBeNull()
         expect(cueIndexFromKey("a", 3)).toBeNull()
+    })
+})
+
+describe('fadeInFrom', () => {
+    it('頭から鳴らすときはフェードインをそのままかける', () => {
+        expect(fadeInFrom(0, 4)).toEqual({gain: 0, rampSec: 4})
+    })
+
+    it('フェードインの途中からなら、その時点の音量から残りをランプする', () => {
+        expect(fadeInFrom(1, 4)).toEqual({gain: 0.25, rampSec: 3})
+    })
+
+    it('フェードインを過ぎた位置やフェードインなしならランプしない', () => {
+        expect(fadeInFrom(5, 4)).toEqual({gain: 1, rampSec: 0})
+        expect(fadeInFrom(0, 0)).toEqual({gain: 1, rampSec: 0})
+    })
+})
+
+describe('clampCursor', () => {
+    const cue = {startSec: 2, endTrimSec: 3, durationSec: 20}
+
+    it('有効区間の中に収める', () => {
+        expect(clampCursor(10, cue)).toBe(10)
+        expect(clampCursor(1, cue)).toBe(2)
+        expect(clampCursor(19, cue)).toBe(17)
+    })
+
+    it('尺が分からなければ null', () => {
+        expect(clampCursor(10, {...cue, durationSec: undefined})).toBeNull()
     })
 })

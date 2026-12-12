@@ -15,7 +15,12 @@
     </div>
 
     <!-- クリップ本体（px⇔秒変換の基準要素） -->
-    <div ref="bodyRef" :class="{'is-disabled': !duration}" class="clip-body">
+    <div
+        ref="bodyRef"
+        :class="{'is-disabled': !duration, 'is-seekable': duration}"
+        class="clip-body"
+        title="クリックした位置から再生（カーソル）"
+        @pointerdown="dragCursor">
       <!-- Aトラック（音声フェード、背景に波形） -->
       <div class="clip-track audio">
         <div class="clip-wave">
@@ -77,6 +82,8 @@
             title="末尾カット"
             @pointerdown="dragTrim($event, 'endTrimSec')"
         />
+        <!-- カーソル（再生するとここから鳴る） -->
+        <div v-if="cursorSec !== null" :style="{left: pct(cursorSec)}" class="clip-cursor"/>
         <!-- プレイヘッド -->
         <div v-if="playheadSec !== null" :style="{left: pct(playheadSec)}" class="clip-playhead"/>
       </template>
@@ -94,6 +101,12 @@
         <span class="clip-gain-value">{{ cue.volume }}%</span>
       </span>
       <span class="clip-values-right">
+        <span v-if="cursorSec !== null" class="clip-cursor-value" title="再生するとカーソル位置から鳴ります">
+          カーソル {{ formatTimeText(cursorSec) }}
+          <button
+class="delete is-small" tabindex="-1" title="カーソルを外す（頭から再生）" type="button"
+                  @click="emit('setCursor', null)"/>
+        </span>
         <span v-if="duration" class="clip-values-total">
           全体 {{ minSecColonFrom(duration) }}（有効 {{ minSecColonFrom(effectiveLen) }}）
         </span>
@@ -152,6 +165,7 @@ import {computed, onMounted, onUnmounted, reactive, ref} from 'vue'
 import NuxtIcon from "~/components/icon/NuxtIcon.vue";
 import TimelineWaveform from "~/components/timeline/TimelineWaveform.vue";
 import type {CueItem} from "~/types/models";
+import {clampCursor, formatTimeText} from "~/utils/cue";
 import {clampEndTrim, clampFade, clampStartTrim, roundSec, rulerTicks, toSec} from "~/utils/clip";
 import {dropWaveformPeaks, hydrateWaveformPeaksCache, waveformPeaksHydrated} from "~/utils/waveformPeaks";
 import "@/assets/css/timeline.css"
@@ -164,10 +178,12 @@ interface Props {
   cue: CueItem;
   // 鳴っている位置（鳴っていなければ null）
   playheadSec: number | null;
+  // 波形クリックで置いたカーソル位置（置いていなければ null）
+  cursorSec: number | null;
 }
 
 const props = defineProps<Props>();
-const emit = defineEmits<{ update: [value: Partial<CueItem>] }>();
+const emit = defineEmits<{ update: [value: Partial<CueItem>], setCursor: [sec: number | null] }>();
 
 type ClipKey = 'startSec' | 'endTrimSec' | 'fadeInSec' | 'endFadeSec'
 const FADE_KEYS = ['fadeInSec', 'endFadeSec'] as const
@@ -277,6 +293,18 @@ function dragFade(e: PointerEvent, key: 'fadeInSec' | 'endFadeSec', edge: 'in' |
   })
 }
 
+// 波形（ハンドル以外）を押した位置にカーソルを置く。押したままドラッグで動かせる
+function dragCursor(e: PointerEvent) {
+  if (!duration.value || e.button !== 0) return
+  if ((e.target as HTMLElement).closest('[data-handle]')) return
+  const setCursor = (v: number) => emit('setCursor', v)
+  startDrag(e, 'cursor', {
+    toValue: (rawSec) => clampCursor(rawSec, props.cue) ?? rawSec,
+    onPreview: setCursor,
+    onCommit: setCursor,
+  })
+}
+
 /* -------------------- 描画 -------------------- */
 function xPct(sec: number): number {
   const dur = duration.value
@@ -312,3 +340,28 @@ function refreshWaveform() {
   waveKey.value++
 }
 </script>
+
+<style scoped>
+.clip-body.is-seekable {
+  cursor: pointer;
+}
+
+.clip-cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 5;
+  width: 2px;
+  background: var(--pp-cyan);
+  pointer-events: none;
+}
+
+.clip-cursor-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-right: 0.75rem;
+  font-family: var(--pp-font-mono);
+  color: var(--pp-cyan);
+}
+</style>

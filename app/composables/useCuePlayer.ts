@@ -1,12 +1,12 @@
 import {markRaw, onUnmounted, ref} from 'vue'
 import type {CueItem} from '~/types/models'
-import {endFadeRemaining} from '~/utils/cue'
+import {endFadeRemaining, fadeInFrom} from '~/utils/cue'
 import {newId} from '~/utils/id'
 
 /**
  * ポン出しの再生エンジン。
  * 1回の再生（ボイス）ごとに <audio> → フェード用Gain → 音量用Gain → 出力 をつなぐ。
- * 複数のキューを同時に鳴らせる。フェードは AudioParam のランプで行うので、
+ * 一度に鳴らせるのは1つだけで、新しく鳴らすと鳴っている音は即停止する。フェードは AudioParam のランプで行うので、
  * ウィンドウが裏に回って描画が止まっていても正確に効く。
  */
 
@@ -72,10 +72,13 @@ export function useCuePlayer() {
   }
 
   /* -------------------- 再生 -------------------- */
-  /** キューを頭（開始位置）から鳴らす。同じキューが鳴っていれば止めてから鳴らし直す */
-  async function play(cue: CueItem) {
+  /**
+   * キューを鳴らす。一度に鳴らすのは1つだけなので、鳴っている音はすべて止めてから鳴らす
+   * @param fromSec 鳴らし始める位置（省略時は開始位置＝冒頭カット位置）
+   */
+  async function play(cue: CueItem, fromSec?: number) {
     const ctx = await ensureContext()
-    voices.value.filter(v => v.cueId === cue.id).forEach(v => stopVoice(v.id, MIN_RAMP_SEC))
+    stopAll()
 
     const audio = new Audio()
     audio.preload = "auto"
@@ -92,7 +95,7 @@ export function useCuePlayer() {
       cueId: cue.id,
       name: cue.memo ? `${cue.memo}（${cue.name}）` : cue.name,
       state: "playing",
-      currentSec: cue.startSec,
+      currentSec: fromSec ?? cue.startSec,
       durationSec: cue.durationSec ?? NaN,
       fadeOutSec: cue.fadeOutSec,
     }
@@ -110,15 +113,13 @@ export function useCuePlayer() {
       if (!nodes.has(voice.id)) return // 読み込み中に止められた
       const v = findVoice(voice.id)!
       v.durationSec = endOf(voiceNodes)
-      if (cue.startSec > 0) audio.currentTime = Math.min(cue.startSec, audio.duration)
+      const startAt = Math.min(Math.max(fromSec ?? cue.startSec, cue.startSec), audio.duration)
+      if (startAt > 0) audio.currentTime = startAt
 
       const now = ctx.currentTime
-      if (cue.fadeInSec > 0) {
-        fade.gain.setValueAtTime(0, now)
-        fade.gain.linearRampToValueAtTime(1, now + cue.fadeInSec)
-      } else {
-        fade.gain.setValueAtTime(1, now)
-      }
+      const fadeIn = fadeInFrom(startAt - cue.startSec, cue.fadeInSec)
+      fade.gain.setValueAtTime(fadeIn.gain, now)
+      if (fadeIn.rampSec > 0) fade.gain.linearRampToValueAtTime(1, now + fadeIn.rampSec)
 
       audio.addEventListener("timeupdate", () => checkEndFade(voice.id))
       audio.addEventListener("ended", () => dispose(voice.id))
