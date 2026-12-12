@@ -81,6 +81,7 @@ class="button is-small is-warning is-light" tabindex="-1"
       <p class="mb-1"><strong>キーボード操作</strong>（入力欄にカーソルがないとき）</p>
       <ul class="mt-0">
         <li><kbd>Space</kbd> … 次のキュー（水色の行）を再生して、次へ進む</li>
+        <li><kbd>Enter</kbd> … 鳴っていなければ次のキューを再生、鳴っていればフェードアウトして止める（フェード中にもう一度押すと即停止）</li>
         <li><kbd>↑</kbd> <kbd>↓</kbd> … 次に再生するキューを選ぶ</li>
         <li><kbd>1</kbd>〜<kbd>9</kbd>、<kbd>0</kbd>（10番） … その番号のキューを次に再生するキューにする</li>
         <li><kbd>Esc</kbd> … 全部フェードアウトして止める（フェード中にもう一度押すと即停止）</li>
@@ -262,6 +263,11 @@ function handleKey(key: string) {
   switch (key) {
     case " ":
       go()
+      return true
+    case "Enter":
+      // 鳴っていれば止め（フェード中にもう一度押すと即停止）、鳴っていなければ次のキューを再生
+      if (voices.value.length > 0) fadeOutAll()
+      else go()
       return true
     case "ArrowUp":
       selectStandby(Math.max(0, standbyIndex.value - 1))
