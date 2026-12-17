@@ -107,7 +107,6 @@ export const timelineApi = {
     },
     // player from playerPage
     listener: {
-        ready: listen(TimelineChannels.ready),
         duration: listen(TimelineChannels.duration),
         play: listen(TimelineChannels.play),
         timeupdate: listen(TimelineChannels.timeupdate),
@@ -166,7 +165,7 @@ export const convertApi = {
     onConvertVideoProgress: listenData(ConvertChannels.convertVideoProgress),
 
     getLoudness: (filePath: string) => ipcRenderer.invoke(ConvertChannels.getLoudness, filePath),
-    normalize: (filePath: string, isVideo: boolean, isAudio: boolean) => ipcRenderer.invoke(ConvertChannels.normalize, filePath, isVideo, isAudio),
+    normalize: (filePath: string, isVideo: boolean) => ipcRenderer.invoke(ConvertChannels.normalize, filePath, isVideo),
     onNormalizeProgress: listenData(ConvertChannels.normalizeProgress),
 };
 contextBridge.exposeInMainWorld('convertApi', convertApi);

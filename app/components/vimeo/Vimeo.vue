@@ -116,9 +116,9 @@ const view = async () => {
   isLoading.value = false
 }
 
-const play = () => {
-  vimeoApi.playVimeo()
-  vimeo.value.isPlaying = true
+const play = async () => {
+  if (await vimeoApi.playVimeo()) vimeo.value.isPlaying = true
+  else notifyError("Vimeo映像を再生できませんでした。")
 }
 
 const close = () => {
@@ -128,15 +128,7 @@ const close = () => {
 }
 
 const generatePlayerUrl = () => {
-  const url = vimeo.value.url
-  if (!url) return (vimeo.value.playerUrl = "")
-
-  // https://vimeo.com/[videoId] または https://vimeo.com/[videoId]?share=copy
-  const match = url.match(/^https:\/\/vimeo\.com\/(.+)/)
-  if (!match) return (vimeo.value.playerUrl = "")
-
-  const videoId = match[1].replace(/\?.*$/, "")
-  vimeo.value.playerUrl = `https://player.vimeo.com/video/${videoId}?title=0&byline=0&badge=0&portrait=0&preload=auto`
+  vimeo.value.playerUrl = vimeoPlayerUrl(vimeo.value.url ?? "")
 }
 </script>
 

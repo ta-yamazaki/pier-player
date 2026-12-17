@@ -111,8 +111,10 @@ export function useCuePlayer() {
 
     try {
       await waitForMetadata(audio)
-      if (!nodes.has(voice.id)) return // 読み込み中に止められた
-      const v = findVoice(voice.id)!
+      // 読み込み中に止められた（次のキューが鳴らされたなど）。
+      // ここでフェードインを設定すると、止めるためのランプが上書きされて一瞬鳴ってしまう
+      const v = findVoice(voice.id)
+      if (!nodes.has(voice.id) || !v || v.state !== "playing") return
       v.durationSec = endOf(voiceNodes)
       const startAt = Math.min(Math.max(fromSec ?? cue.startSec, cue.startSec), audio.duration)
       if (startAt > 0) audio.currentTime = startAt

@@ -19,7 +19,7 @@
                 <small>ピッチ変更</small>
               </p>
               <input
-                  v-model="semitones"
+                  v-model.number="semitones"
                   :disabled="loading"
                   class="v-center"
                   max="12" min="-12" step="1"
@@ -127,7 +127,7 @@ const semitonesText = computed(() => {
 })
 
 const convertedFilename = computed(() => {
-  return converted.value.split("\\").pop();
+  return converted.value.split(/[\\/]/).pop();
 })
 
 /**
@@ -137,12 +137,13 @@ const selectFile = async (selectFile: File) => {
   totalDuration.value = 0
   progress.value = 0
   percent.value = 0
-  file.value = selectFile
+  // File.path は Electron 32 で廃止されたため webUtils で取得する
+  file.value = {path: window.webUtils.getPathForFile(selectFile), name: selectFile.name, type: selectFile.type}
   converted.value = ""
 };
 
 function convertFile() {
-  if (!file.value) return;
+  if (!file.value.path) return;
 
   loading.value = true
   converted.value = ""

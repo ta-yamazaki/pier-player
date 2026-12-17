@@ -1,6 +1,7 @@
 import {app, BrowserWindow} from 'electron';
 import path from 'node:path';
 import {iconPath, MAIN_DIST, VITE_PUBLIC} from "../utils/path.js";
+import {aliveOrNull} from "../utils/window.js";
 
 let mainWindow;
 
@@ -37,4 +38,5 @@ export const createMainWindow = () => {
     return mainWindow;
 };
 
-export const getMainWindow = () => mainWindow;
+// 閉じた後は null（破棄済みのウィンドウを操作すると例外になるため）
+export const getMainWindow = () => aliveOrNull(mainWindow);

@@ -71,7 +71,7 @@ ESLintは `@nuxt/eslint-config` を直接使うスタンドアロン構成（Nux
 
 ### マルチウィンドウ構成
 
-アプリ起動時に5種類のウィンドウを管理:
+5種類のウィンドウを管理（起動時に作るのはメインのみ。再生用ウィンドウは開くたびに作り直し、新しいウィンドウの表示が整ってから古いものを閉じる）。`getXxxWindow()` は破棄済みなら `null` を返すので、`?.` で扱う:
 1. **メインウィンドウ** — プライマリUIとナビゲーション
 2. **サブウィンドウ** — セカンダリモニター再生（ファイルモード）
 3. **CGMウィンドウ** — CGM動画再生
@@ -114,7 +114,7 @@ IPC APIを追加する手順: ①`electron/ipc/channels.ts` にチャンネル�
 
 ### FFmpeg統合
 
-`ffmpeg-static` と `ffprobe-static` をランタイム依存として同梱。ピッチシフト（rubberband）とラウドネス解析（LUFS）に使用。バイナリを実行できるよう `electron-builder.json5` で `asar: false`（非ASAR構成）にしている。`spawn` は `shell: true` を使わず引数配列で渡す。ノーマライズ結果は元ファイルを上書きせず `_normalized` 付き別名で保存する。
+`ffmpeg-static` と `ffprobe-static` をランタイム依存として同梱。ピッチシフト（rubberband）とラウドネス解析（LUFS）に使用。バイナリを実行できるよう `electron-builder.json5` で `asar: false`（非ASAR構成）にしている。`spawn` は `shell: true` を使わず引数配列で渡す。出力パスの組み立て・進捗やラウドネスの読み取りなどの純粋な処理は `electron/utils/convert.js` に置いてテストする（ffmpegは出力ファイルより後ろのオプションを無視するので、出力ファイルは引数の最後に置く）。ノーマライズ結果は元ファイルを上書きせず `_normalized` 付き別名で保存する。
 
 ### ビルド設定
 

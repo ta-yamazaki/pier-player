@@ -117,3 +117,33 @@ export function parseShowcaseClips(html: string): ShowcaseClip[] | null {
     return null
   }
 }
+
+const PLAYER_PARAMS = "title=0&byline=0&badge=0&portrait=0&preload=auto"
+
+/**
+ * vimeo.com の動画URLから、プレイヤー（player.vimeo.com）のURLを作る。動画IDが読み取れなければ空文字。
+ * 対応する形式:
+ *   https://vimeo.com/123456（?share=copy などの付いたものも）
+ *   https://vimeo.com/123456/abcdef12（限定公開。2つめはプライバシー用のハッシュで、?h= として渡す必要がある）
+ *   https://vimeo.com/channels/xxx/123456 など、パスの途中に動画IDがあるもの
+ */
+export function vimeoPlayerUrl(url: string): string {
+  let parsed: URL
+  try {
+    parsed = new URL(url.trim())
+  } catch {
+    return ""
+  }
+  if (parsed.protocol !== "https:" || !/^(www\.)?vimeo\.com$/.test(parsed.hostname)) return ""
+
+  const segments = parsed.pathname.split("/").filter(Boolean)
+  const idIndex = segments.findLastIndex(segment => /^\d+$/.test(segment))
+  if (idIndex < 0) return ""
+
+  const videoId = segments[idIndex]
+  const nextSegment = segments[idIndex + 1]
+  const hash = (nextSegment && /^[0-9a-f]+$/i.test(nextSegment) ? nextSegment : null)
+      ?? parsed.searchParams.get("h")
+
+  return `https://player.vimeo.com/video/${videoId}?${hash ? `h=${encodeURIComponent(hash)}&` : ""}${PLAYER_PARAMS}`
+}

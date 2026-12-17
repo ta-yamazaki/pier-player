@@ -4,6 +4,7 @@ import {MAIN_DIST, VITE_PUBLIC} from "../utils/path.js";
 import {isVideoType} from "../utils/media.js";
 import {createPlayerWindow} from "./playerWindow.js";
 import {TimelineChannels} from "../ipc/channels";
+import {aliveOrNull} from "../utils/window.js";
 
 let timelineWindow;
 
@@ -23,6 +24,8 @@ export const loadTimelineWindow = async (timelineWindow, fileMeta) => {
     } else {
         await timelineWindow.loadFile(path.join(VITE_PUBLIC, 'timeline', 'player.html'))
     }
+    // 読み込み中に閉じられた
+    if (timelineWindow.isDestroyed()) return;
 
     if (isVideoType(fileMeta.type)) {
         timelineWindow.showInactive();
@@ -44,6 +47,7 @@ export const loadBlackoutWindow = async (blackoutWindow) => {
     } else {
         await blackoutWindow.loadFile(path.join(VITE_PUBLIC, 'timeline', 'blackout.html'))
     }
+    if (blackoutWindow.isDestroyed()) return;
 
     blackoutWindow.showInactive();
     blackoutWindow.moveTop();
@@ -51,4 +55,5 @@ export const loadBlackoutWindow = async (blackoutWindow) => {
     blackoutWindow.setOpacity(1);
 };
 
-export const getTimelineWindow = () => timelineWindow;
+// 閉じた後は null（破棄済みのウィンドウを操作すると例外になるため）
+export const getTimelineWindow = () => aliveOrNull(timelineWindow);

@@ -75,7 +75,9 @@ export const registerVimeoHandlers = () => {
      * 個別動画
      */
     ipcMain.handle(VimeoChannels.open, async (_event, url, password) => {
+        const previousWindow = getVimeoWindow();
         const vimeoWindow = createVimeoWindow()
+        // 前の映像は新しいウィンドウの読み込み後に閉じる
         try {
             await vimeoWindow.loadURL(url);
             await vimeoWindow.webContents.executeJavaScript(verifyVimeoPassword(password), true);
@@ -86,16 +88,14 @@ export const registerVimeoHandlers = () => {
             console.error(e);
             vimeoWindow.close();
             return false;
+        } finally {
+            previousWindow?.close();
         }
     });
-    ipcMain.handle(VimeoChannels.play, () => {
-        getVimeoWindow()?.webContents.executeJavaScript(`
-        document.querySelector('div[class^="PlayButton_"] > button').click();
-        `, true)
-    });
+    // 再生ボタンを押せたかを返す（プレイヤーの作りが変わってボタンが見つからない場合など false）
+    ipcMain.handle(VimeoChannels.play, () => clickPlayButton(getVimeoWindow()?.webContents?.mainFrame));
     ipcMain.handle(VimeoChannels.close, () => {
-        const vimeoWindow = getVimeoWindow()
-        if (vimeoWindow && !vimeoWindow.isDestroyed()) vimeoWindow.close();
+        getVimeoWindow()?.close();
     });
 
     /**
@@ -106,20 +106,34 @@ export const registerVimeoHandlers = () => {
         if (!vimeo.clipId) return false;
         return openShowcaseClip(vimeo, showcaseUrl, password);
     });
-    ipcMain.handle(ShowcaseChannels.play, () => {
-        getPlayerFrame(getVimeoWindow()?.webContents)?.executeJavaScript(`
-        document.querySelector('div[class^="PlayButton_"] > button').click();
-        `)
-    });
+    ipcMain.handle(ShowcaseChannels.play, () => clickPlayButton(getPlayerFrame(getVimeoWindow()?.webContents)));
     ipcMain.handle(ShowcaseChannels.close, () => {
-        const vimeoWindow = getVimeoWindow()
-        if (vimeoWindow && !vimeoWindow.isDestroyed()) vimeoWindow.close();
+        getVimeoWindow()?.close();
     });
 
 };
 
+// プレイヤーの再生ボタンを押す。押せたかを返す
+async function clickPlayButton(frame) {
+    if (!frame) return false;
+    try {
+        return await frame.executeJavaScript(`
+            (() => {
+                const button = document.querySelector('div[class^="PlayButton_"] > button');
+                if (!button) return false;
+                button.click();
+                return true;
+            })()
+        `, true);
+    } catch (e) {
+        console.error(e);
+        return false;
+    }
+}
+
 // ショーケースのページを ?video=<clipId> で開き、プレイヤーのiframeだけを見せる
 async function openShowcaseClip(vimeo, showcaseUrl, password) {
+    const previousWindow = getVimeoWindow();
     const vimeoWindow = createVimeoWindow(SHOWCASE_PAGE_CSS)
     try {
         await vimeoWindow.loadURL(`${showcaseUrl}?video=${encodeURIComponent(vimeo.clipId)}`);
@@ -143,13 +157,14 @@ async function openShowcaseClip(vimeo, showcaseUrl, password) {
         console.error(e);
         vimeoWindow.close();
         return false;
+    } finally {
+        previousWindow?.close();
     }
 }
 
 // ショーケースのページのパスワードゲートを通す
 function unlockShowcasePage(password) {
     return `
-        const html = document.getElementsByTagName("html")[0];
 
         const interval = setInterval(() => {
             const input = document.querySelector('input[type="password"]');

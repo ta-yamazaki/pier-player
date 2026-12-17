@@ -2,6 +2,14 @@ import path from "path";
 import {ipcMain} from 'electron';
 import {execFile, spawn} from "child_process";
 import {ConvertChannels} from "./channels";
+import {
+    createLineSplitter,
+    isValidSemitones,
+    normalizeArgs,
+    outputPathFor,
+    parseIntegratedLoudness,
+    parseProgressSeconds,
+} from "../utils/convert.js";
 const ffprobePath = require('ffprobe-static');
 const ffmpegPath = require('ffmpeg-static');
 
@@ -32,16 +40,12 @@ function runFfmpeg(args, {onProgress, onStderr} = {}) {
         const ff = spawn(ffmpegPath, args);
 
         ff.stdout.setEncoding("utf8");
-        ff.stdout.on("data", (data) => {
-            if (!onProgress) return;
-            // 複数行まとめて来ることがある
-            data.toString().split("\n").forEach(line => {
-                if (!line.startsWith("out_time_ms")) return;
-                const sec = parseInt(line.split("=")[1].trim()) / 1_000_000;
-                if (sec < 0) return;
-                onProgress(sec);
-            });
+        // 複数行まとめて来ることも、1行が塊をまたいで来ることもある
+        const splitLines = createLineSplitter((line) => {
+            const sec = parseProgressSeconds(line);
+            if (sec !== null) onProgress?.(sec);
         });
+        ff.stdout.on("data", (data) => splitLines(data.toString()));
 
         ff.stderr.on("data", (data) => {
             if (onStderr) onStderr(data.toString());
@@ -56,12 +60,14 @@ function runFfmpeg(args, {onProgress, onStderr} = {}) {
 }
 
 export const registerConvertHandlers = () => {
-    ipcMain.handle(ConvertChannels.convertPitch, async (event, filePath, semitones) => {
+    ipcMain.handle(ConvertChannels.convertPitch, async (event, filePath, rawSemitones) => {
+        const semitones = Number(rawSemitones);
+        if (!isValidSemitones(semitones) || semitones === 0) throw new Error(`不正な半音数: ${rawSemitones}`);
+
         const totalDuration = await getDuration(filePath); // 全体秒数
         event.sender.send(ConvertChannels.totalDuration, {totalDuration});
 
-        const ext = path.extname(filePath);
-        const outputFile = filePath.replace(ext, `_key${semitones}${ext}`);
+        const outputFile = outputPathFor(filePath, `_key${semitones}`);
 
         // ピッチ変更係数（半音変換 → 倍率）
         const pitchFactor = Math.pow(2, semitones / 12);
@@ -89,8 +95,7 @@ export const registerConvertHandlers = () => {
         event.sender.send(ConvertChannels.totalDuration, {totalDuration});
 
         // 元ファイルは上書きせず別名で保存する
-        const parsed = path.parse(filePath);
-        const outputFile = path.join(parsed.dir, `${parsed.name}_converted.mp4`);
+        const outputFile = outputPathFor(filePath, "_converted", ".mp4");
         if (path.resolve(outputFile) === path.resolve(filePath)) {
             throw new Error("変換元と出力先が同じファイルです");
         }
@@ -129,46 +134,24 @@ export const registerConvertHandlers = () => {
             '-f', 'null', '-'
         ];
 
-        // ラウドネスはエラー出力のSummaryに出てくる
-        let summaryLine = "";
+        // ラウドネスはエラー出力のSummaryに出てくる。Summaryが複数の塊に分かれて届くこともあるので、全部ためてから読む
+        let stderr = "";
         try {
-            await runFfmpeg(args, {
-                onStderr: (text) => {
-                    if (!text.includes("Summary:")) return;
-                    text.split("\n").forEach(line => {
-                        if (line.includes("I:")) summaryLine = line;
-                    });
-                },
-            });
+            await runFfmpeg(args, {onStderr: (text) => stderr += text});
         } catch {
             // 値が取れていれば終了コードは問わない
         }
 
-        const match = summaryLine.match(/I:\s*(-?\d+(\.\d+)?)\s*LUFS/i);
-        if (!match) throw new Error("ラウドネス値を取得できませんでした");
-        return parseFloat(match[1]);
+        const loudness = parseIntegratedLoudness(stderr);
+        if (loudness === null) throw new Error("ラウドネス値を取得できませんでした");
+        return loudness;
     });
 
-    ipcMain.handle(ConvertChannels.normalize, async (event, originalPath, isVideo, isAudio) => {
-        const ext = path.extname(originalPath);
+    ipcMain.handle(ConvertChannels.normalize, async (event, originalPath, isVideo) => {
         // 元ファイルは上書きせず別名で保存する（convert-pitchと同様）
-        const outputPath = originalPath.replace(ext, `_normalized${ext}`);
-
+        const outputPath = outputPathFor(originalPath, "_normalized");
         // ffmpeg loudnorm 1パス設定
-        const args = [
-            "-y", // 上書き
-            "-i", originalPath,
-            "-af", "loudnorm=I=-15:LRA=7:TP=-1.0:print_format=summary",
-            "-b:a", "128k", // ビットレート
-            "-progress", "pipe:1",
-            outputPath
-        ];
-        if (isVideo) {
-            args.push("-c:a", "aac");
-            args.push("-c:v", "copy");
-        }
-        if (isAudio)
-            args.push("-c:a", "libmp3lame"); // MP3 エンコード
+        const args = normalizeArgs(originalPath, outputPath, {isVideo});
 
         await runFfmpeg(args, {
             onProgress: (sec) => event.sender.send(ConvertChannels.normalizeProgress, {seconds: sec}),

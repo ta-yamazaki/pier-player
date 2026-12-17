@@ -1,4 +1,5 @@
 import {createPlayerWindow} from "./playerWindow.js";
+import {aliveOrNull} from "../utils/window.js";
 
 let cgmWindow;
 
@@ -22,4 +23,5 @@ export const createCgmWindow = () => {
     return cgmWindow;
 };
 
-export const getCgmWindow = () => cgmWindow;
+// 閉じた後は null（破棄済みのウィンドウを操作すると例外になるため）
+export const getCgmWindow = () => aliveOrNull(cgmWindow);

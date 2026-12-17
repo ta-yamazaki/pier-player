@@ -4,6 +4,7 @@ import {MAIN_DIST, VITE_PUBLIC} from "../utils/path.js";
 import {isVideoType} from "../utils/media.js";
 import {createPlayerWindow} from "./playerWindow.js";
 import {FileChannels} from "../ipc/channels";
+import {aliveOrNull} from "../utils/window.js";
 
 let subWindow;
 
@@ -22,6 +23,8 @@ export const loadSubWindow = async (subWindow, fileMeta) => {
     } else {
         await subWindow.loadFile(path.join(VITE_PUBLIC, 'sub', 'player.html'))
     }
+    // 読み込み中に閉じられた
+    if (subWindow.isDestroyed()) return;
 
     if (isVideoType(fileMeta.type)) {
         subWindow.showInactive();
@@ -37,4 +40,5 @@ export const loadSubWindow = async (subWindow, fileMeta) => {
     });
 };
 
-export const getSubWindow = () => subWindow;
+// 閉じた後は null（破棄済みのウィンドウを操作すると例外になるため）
+export const getSubWindow = () => aliveOrNull(subWindow);

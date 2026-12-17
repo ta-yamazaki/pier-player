@@ -12,10 +12,11 @@ export const registerMainHandlers = () => {
         // セカンダリモニターが無い場合は何も表示しない（従来動作を維持）
         if (!getSecondaryDisplay()) return true;
 
+        // 新しいウィンドウの表示が整ってから古いものを閉じる（切れ目でデスクトップを見せない）
         const currentWindow = getSubWindow();
         const subWindow = createSubWindow();
-        loadSubWindow(subWindow, fileMeta);
-        currentWindow.destroy();
+        await loadSubWindow(subWindow, fileMeta);
+        currentWindow?.destroy();
         return true;
     });
 

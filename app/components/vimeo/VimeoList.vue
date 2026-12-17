@@ -18,9 +18,14 @@ import SortableList from "~/components/common/SortableList.vue";
 const vimeoApi = window.vimeoApi
 
 const vimeoList = useStoredList<any>(
-    () => vimeoApi.getVimeoList().then(ensureIds).then(clearPlayState),
+    () => vimeoApi.getVimeoList().then(ensureIds).then(clearPlayState).then(withPlayerUrl),
     (list) => vimeoApi.storeVimeoList(list),
 )
+
+// プレイヤーURLは保存済みでもURLから作り直す（変換の修正を、入力し直さなくても反映させるため）
+function withPlayerUrl(list: any[]) {
+  return list.map(item => item.url ? {...item, playerUrl: vimeoPlayerUrl(item.url)} : item)
+}
 
 /**
  * methods

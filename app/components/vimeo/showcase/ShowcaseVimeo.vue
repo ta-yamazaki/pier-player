@@ -84,9 +84,9 @@ const view = () => {
   })
 }
 
-const play = () => {
-  showcaseApi.playVimeoShowcase()
-  vimeo.value.isPlaying = true
+const play = async () => {
+  if (await showcaseApi.playVimeoShowcase()) vimeo.value.isPlaying = true
+  else notifyError("ショーケース映像を再生できませんでした。")
 }
 
 const close = () => {

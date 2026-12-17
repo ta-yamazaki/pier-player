@@ -114,9 +114,6 @@
     }
 
     function listeners(mediaEl) {
-        mediaEl.addEventListener('ready', (event) => {
-            timelineListener.targetReady();
-        });
         mediaEl.addEventListener('loadedmetadata', (event) => {
             timelineListener.targetDuration(mediaEl.duration);
         });

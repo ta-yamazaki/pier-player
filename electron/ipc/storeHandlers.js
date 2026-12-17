@@ -1,6 +1,7 @@
 import Store from 'electron-store';
 import {ipcMain} from "electron";
 import {withExistsAll} from "../utils/fileCheck.js";
+import {pruneOldest} from "../utils/prune.js";
 import {CgmChannels, CueChannels, FileChannels, PraiseChannels, ShowcaseChannels, TimelineChannels, VimeoChannels} from "./channels";
 
 const store = new Store();
@@ -32,6 +33,8 @@ const keys = {
 
 // 波形ピークキャッシュの最大保持件数（1件あたり数KB。古いものから捨てる）
 const maxWaveformPeaksEntries = 200;
+// タイムライン履歴の最大保持件数（最後に編集・再生した日時が古いものから捨てる）
+const maxTimelineHistoryEntries = 500;
 
 // ファイルモードのタブ（getFiles/storeFiles がレンダラーから受け取れるキー）
 const fileTabs = ["sunday", "wednesday", "other"];
@@ -114,11 +117,15 @@ export const registerStoreHandlers = () => {
         return withExistsAll(loadTimelineFilesByTab()[tabId] ?? []);
     });
     ipcMain.handle(TimelineChannels.storeFiles, (_event, tabId, files) => {
+        assertTabId(tabId);
+        if (!Array.isArray(files)) throw new Error("ファイルリストが配列ではありません");
         const filesByTab = loadTimelineFilesByTab();
         filesByTab[tabId] = files;
         store.set(keys.timelineList, filesByTab);
     });
     ipcMain.handle(TimelineChannels.storeAdditionalFiles, (_event, tabId, files) => {
+        assertTabId(tabId);
+        if (!Array.isArray(files)) throw new Error("ファイルリストが配列ではありません");
         const filesByTab = loadTimelineFilesByTab();
         filesByTab[tabId] = (filesByTab[tabId] ?? []).concat(files);
         store.set(keys.timelineList, filesByTab);
@@ -137,6 +144,7 @@ export const registerStoreHandlers = () => {
         // 以前はファイル名をキーにしていたため、同じファイルの旧エントリは置き換える
         if (map.get(file.name)?.path === file.path) map.delete(file.name);
         map.set(file.path, entry);
+        pruneOldest(map, maxTimelineHistoryEntries);
         store.set(keys.timelineHistory, Array.from(map.entries()));
     });
 
@@ -174,7 +182,7 @@ export const registerStoreHandlers = () => {
         return withExistsAll(store.get(keys.cueList, {})[tabId] ?? []);
     });
     ipcMain.handle(CueChannels.storeCues, (_event, tabId, cues) => {
-        if (typeof tabId !== "string" || tabId === "") throw new Error(`不正なタブID: ${tabId}`);
+        assertTabId(tabId);
         const cuesByTab = store.get(keys.cueList, {});
         cuesByTab[tabId] = cues;
         store.set(keys.cueList, cuesByTab);
@@ -230,19 +238,10 @@ function loadTimelineFilesByTab() {
     return stored;
 }
 
-// updatedAt が古いエントリから削除して max 件以下に抑える
-function pruneOldest(map, max) {
-    while (map.size > max) {
-        let oldestKey = null;
-        let oldestTime = Infinity;
-        for (const [key, value] of map) {
-            const time = new Date(value?.updatedAt ?? 0).getTime();
-            if (time < oldestTime) {
-                oldestTime = time;
-                oldestKey = key;
-            }
-        }
-        map.delete(oldestKey);
+// タブIDはオブジェクトのキーに使うため、空文字や __proto__ などは受け付けない
+function assertTabId(tabId) {
+    if (typeof tabId !== "string" || tabId === "" || tabId in Object.prototype) {
+        throw new Error(`不正なタブID: ${tabId}`);
     }
 }
 

@@ -10,6 +10,7 @@ import {
   showcasePageUrl,
   sliceClipsJson,
   toShowcaseVideos,
+  vimeoPlayerUrl,
 } from '../app/utils/vimeo'
 
 const wrap = (json: string) =>
@@ -152,5 +153,33 @@ describe('showcasePageUrl / showcaseEmbedUrl', () => {
   it('空欄なら空文字、形式違いは不正とする', () => {
     expect(showcaseEmbedUrl('')).toBe('')
     expect(isValidShowcaseEmbedUrl(showcaseEmbedUrl('https://vimeo.com/123456'))).toBe(false)
+  })
+})
+
+describe('vimeoPlayerUrl', () => {
+  const params = 'title=0&byline=0&badge=0&portrait=0&preload=auto'
+
+  it('通常の動画URLをプレイヤーURLにする（共有用のクエリは落とす）', () => {
+    expect(vimeoPlayerUrl('https://vimeo.com/123456')).toBe(`https://player.vimeo.com/video/123456?${params}`)
+    expect(vimeoPlayerUrl('https://vimeo.com/123456?share=copy')).toBe(`https://player.vimeo.com/video/123456?${params}`)
+  })
+
+  it('限定公開URLのハッシュを h= として渡す', () => {
+    expect(vimeoPlayerUrl('https://vimeo.com/123456/abcdef12?share=copy'))
+        .toBe(`https://player.vimeo.com/video/123456?h=abcdef12&${params}`)
+    expect(vimeoPlayerUrl('https://vimeo.com/123456?h=abcdef12'))
+        .toBe(`https://player.vimeo.com/video/123456?h=abcdef12&${params}`)
+  })
+
+  it('パスの途中に動画IDがあるURLも扱う', () => {
+    expect(vimeoPlayerUrl('https://vimeo.com/channels/staffpicks/123456'))
+        .toBe(`https://player.vimeo.com/video/123456?${params}`)
+  })
+
+  it('動画IDが無い・Vimeo以外のURLは空文字', () => {
+    expect(vimeoPlayerUrl('https://vimeo.com/user123')).toBe('')
+    expect(vimeoPlayerUrl('https://example.com/123456')).toBe('')
+    expect(vimeoPlayerUrl('vimeo.com/123456')).toBe('')
+    expect(vimeoPlayerUrl('')).toBe('')
   })
 })

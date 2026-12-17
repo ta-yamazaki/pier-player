@@ -63,7 +63,6 @@ export const TimelineChannels = {
     fileMetaChange: 'timelineFileMetaChange',
 
     // プレイヤーウィンドウ → メインプロセスへの通知
-    targetReady: 'targetTimelineReady',
     targetDuration: 'targetTimelineDuration',
     targetPlay: 'targetTimelinePlay',
     targetTimeupdate: 'targetTimelineTimeupdate',
@@ -71,7 +70,6 @@ export const TimelineChannels = {
     targetEnded: 'targetTimelineEnded',
 
     // メインプロセス → メイン画面への通知
-    ready: 'timelineReady',
     duration: 'timelineDuration',
     timeupdate: 'timelineTimeupdate',
     paused: 'timelinePaused',

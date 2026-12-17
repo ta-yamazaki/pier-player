@@ -1,4 +1,4 @@
-import {onMounted, ref, type Ref, toRaw, watch} from 'vue'
+import {nextTick, onMounted, ref, type Ref, toRaw, watch} from 'vue'
 import {useDebouncedSave} from '~/composables/useDebouncedSave'
 
 /**
@@ -12,12 +12,18 @@ export function useStoredList<T>(
   const list = ref<T[]>([]) as Ref<T[]>
   const saveLater = useDebouncedSave(save)
 
+  // 読み込みが終わるまでは保存しない（空のリストで保存済みデータを上書きしないため）
+  let loaded = false
+
   onMounted(async () => {
     list.value = await load()
+    // 読み込んだ値の代入で発火する watch は保存不要なので、それを流してから保存を有効にする
+    await nextTick()
+    loaded = true
   })
 
   watch(list, (newVal) => {
-    saveLater(toRaw(newVal))
+    if (loaded) saveLater(toRaw(newVal))
   }, {deep: true})
 
   return list

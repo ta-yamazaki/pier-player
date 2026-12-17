@@ -1,4 +1,5 @@
 import {createPlayerWindow} from "./playerWindow.js";
+import {aliveOrNull} from "../utils/window.js";
 
 let vimeoWindow;
 
@@ -31,4 +32,5 @@ export const createVimeoWindow = (css = `${HIDDEN_CSS}\n${PLAYER_UI_CSS}`) => {
     return vimeoWindow;
 };
 
-export const getVimeoWindow = () => vimeoWindow;
+// 閉じた後は null（破棄済みのウィンドウを操作すると例外になるため）
+export const getVimeoWindow = () => aliveOrNull(vimeoWindow);

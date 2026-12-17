@@ -19,7 +19,6 @@ export const timelineReceiver = {
 
     // player from playerPage
     listener: {
-        targetReady: () => ipcRenderer.send(TimelineChannels.targetReady),
         targetDuration: (duration: any) => ipcRenderer.send(TimelineChannels.targetDuration, duration),
         targetPlaying: () => ipcRenderer.send(TimelineChannels.targetPlay),
         targetTimeupdate: (file: any, currentTime: any, duration: any, isPlaying: boolean) =>

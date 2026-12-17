@@ -32,28 +32,48 @@ const closeOnEnded = async (cgmWindow) => {
     if (cgmWindow.isDestroyed() || getCgmWindow() !== cgmWindow) return;
 
     cgmWindow.destroy();
-    getMainWindow().webContents.send(CgmChannels.ended);
+    getMainWindow()?.webContents.send(CgmChannels.ended);
 };
 
+// 終了の監視を始めたウィンドウ（再生ボタンを何度押しても監視を重ねない）
+const watchingEnded = new WeakSet();
+
 export const registerCgmHandlers = () => {
+    // 表示できたかを返す（失敗時はメイン画面へも通知する）
     ipcMain.handle(CgmChannels.open, async (_event, cgm) => {
+        const previousWindow = getCgmWindow();
         const cgmWindow = createCgmWindow();
         try {
             await cgmWindow.loadURL(cgm.path);
             cgmWindow.setTitle(cgm.title || "CGM Player");
             cgmWindow.showInactive();
+            return true;
         } catch (e) {
             console.error(e);
             cgmWindow.destroy();
-            getMainWindow().webContents.send(CgmChannels.errorOpen);
+            getMainWindow()?.webContents.send(CgmChannels.errorOpen);
+            return false;
+        } finally {
+            previousWindow?.destroy();
         }
     });
 
-    ipcMain.handle(CgmChannels.play, () => {
+    // 再生を始められたかを返す
+    ipcMain.handle(CgmChannels.play, async () => {
         const cgmWindow = getCgmWindow();
-        if (!cgmWindow) return;
-        cgmWindow.webContents.executeJavaScript(`$('#player1')[0].player.play()`, true);
-        closeOnEnded(cgmWindow);
+        if (!cgmWindow) return false;
+        try {
+            // play() の戻り値はそのまま返すとシリアライズできないことがあるため、真偽値だけ返す
+            await cgmWindow.webContents.executeJavaScript(`(() => { $('#player1')[0].player.play(); return true; })()`, true);
+        } catch (e) {
+            console.error(e);
+            return false;
+        }
+        if (!watchingEnded.has(cgmWindow)) {
+            watchingEnded.add(cgmWindow);
+            closeOnEnded(cgmWindow);
+        }
+        return true;
     });
 
     ipcMain.handle(CgmChannels.close, () => {

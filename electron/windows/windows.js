@@ -1,15 +1,8 @@
 import {createMainWindow} from "./mainWindow.js";
-import {createSubWindow} from "./subWindow.js";
-import {createCgmWindow} from "./cgmWindow.js";
-import {createVimeoWindow} from "./vimeoWindow.js";
-import {createTimelineWindow} from "./timelineWindow.js";
 
+// 再生用ウィンドウ（サブ・CGM・Vimeo・タイムライン）は開くたびに作り直すので、起動時には作らない
 export const createWindows = () => {
     createMainWindow();
-    createSubWindow();
-    createCgmWindow();
-    createVimeoWindow();
-    createTimelineWindow();
 };
 
 export const initMainWindow = () => {

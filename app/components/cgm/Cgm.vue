@@ -69,6 +69,7 @@ const isLoading = ref(false)
 const cgm = toRef(props, 'cgm')
 
 const cgmApi = window.cgmApi
+const {notifyError} = useNotification()
 
 // --------------------------------------------------
 // computed
@@ -83,15 +84,17 @@ const cgmPathExists = computed(() => isPresent(cgm.value.path))
 function view() {
   emit("view")
   isLoading.value = true
-  cgmApi.openCgm(toRaw(cgm.value)).then(() => {
-    cgm.value.isViewed = true
+  // 失敗時の通知はページ側（errorCgmOpen）で出す
+  cgmApi.openCgm(toRaw(cgm.value)).then((opened: boolean) => {
+    if (opened) cgm.value.isViewed = true
+  }).finally(() => {
     isLoading.value = false
   })
 }
 
-function play() {
-  cgmApi.playCgm()
-  cgm.value.isPlaying = true
+async function play() {
+  if (await cgmApi.playCgm()) cgm.value.isPlaying = true
+  else notifyError("CGM映像を再生できませんでした。")
 }
 
 function close() {

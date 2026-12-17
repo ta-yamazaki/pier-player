@@ -52,39 +52,39 @@
 <script>
     const body = document.getElementsByTagName('body')[0]
 
-    window.onload = (event) => {
-        window.sub.subWindowShow((event, param) => {
-            body.innerHTML = ""
-            if (param.type.match(/video\/.*/)) playVideo(event, param)
-            if (param.type.match(/audio\/.*/)) playAudio(event, param)
+    // メインプロセスは読み込み完了（did-finish-load）直後に表示指示を送るため、
+    // onload を待たずにすぐ受け取れるようにしておく（取りこぼすと何も再生されない）
+    window.sub.subWindowShow((event, param) => {
+        body.innerHTML = ""
+        if (param.type.match(/video\/.*/)) playVideo(event, param)
+        if (param.type.match(/audio\/.*/)) playAudio(event, param)
+    })
+
+    function playVideo(event, param) {
+        const source = document.createElement('source');
+        source.src = param.src || param.path
+        source.type = param.type
+
+        const video = document.createElement('video');
+        video.appendChild(source);
+        body.appendChild(video);
+
+        video.play().then(() => {
+            body.classList.add("start")
+        }).catch((e) => console.error(e))
+
+        video.addEventListener("ended", () => {
+            body.classList.add("end")
         })
+    }
 
-        function playVideo(event, param) {
-            const source = document.createElement('source');
-            source.src = param.src || param.path
-            source.type = param.type
-
-            const video = document.createElement('video');
-            video.appendChild(source);
-            body.appendChild(video);
-
-            video.play().then(() => {
-                body.classList.add("start")
-            }).catch((e) => console.error(e))
-
-            video.addEventListener("ended", () => {
-                body.classList.add("end")
-            })
-        }
-
-        function playAudio(event, param) {
-            const audio = document.createElement('audio');
-            audio.src = param.src || param.path
-            audio.type = param.type
-            body.appendChild(audio);
-            audio.play()
-        }
-    };
+    function playAudio(event, param) {
+        const audio = document.createElement('audio');
+        audio.src = param.src || param.path
+        audio.type = param.type
+        body.appendChild(audio);
+        audio.play()
+    }
 </script>
 
 </body>

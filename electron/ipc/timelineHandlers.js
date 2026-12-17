@@ -13,8 +13,11 @@ export const registerTimelineHandlers = () => {
     ipcMain.handle(TimelineChannels.openWindow, async (_event, fileMeta) => {
         if (!fs.existsSync(fileMeta.path)) return false;
 
+        // 前のウィンドウが残っていれば、新しいものの表示が整ってから閉じる
+        const currentWindow = getTimelineWindow();
         const timelineWindow = createTimelineWindow();
         await loadTimelineWindow(timelineWindow, fileMeta);
+        currentWindow?.destroy();
         return true;
     });
 
@@ -28,7 +31,7 @@ export const registerTimelineHandlers = () => {
         const currentWindow = getTimelineWindow();
         const newWindow = createTimelineWindow();
         await loadTimelineWindow(newWindow, nextFileMeta);
-        currentWindow.destroy();
+        currentWindow?.destroy();
         return true;
     });
 
@@ -42,29 +45,29 @@ export const registerTimelineHandlers = () => {
 
     // player from mainPage
     ipcMain.handle(TimelineChannels.restart, (_event) => {
-        getTimelineWindow().webContents.send(TimelineChannels.restart);
+        getTimelineWindow()?.webContents.send(TimelineChannels.restart);
     });
     ipcMain.handle(TimelineChannels.rewind, (_event, seekTime) => {
-        getTimelineWindow().webContents.send(TimelineChannels.rewind, {
+        getTimelineWindow()?.webContents.send(TimelineChannels.rewind, {
             seekTime: seekTime
         });
     });
     ipcMain.handle(TimelineChannels.play, (_event) => {
-        getTimelineWindow().webContents.send(TimelineChannels.play);
+        getTimelineWindow()?.webContents.send(TimelineChannels.play);
     });
     ipcMain.handle(TimelineChannels.pause, (_event) => {
-        getTimelineWindow().webContents.send(TimelineChannels.pause);
+        getTimelineWindow()?.webContents.send(TimelineChannels.pause);
     });
     ipcMain.handle(TimelineChannels.forward, (_event, seekTime) => {
-        getTimelineWindow().webContents.send(TimelineChannels.forward, {
+        getTimelineWindow()?.webContents.send(TimelineChannels.forward, {
             seekTime: seekTime
         });
     });
     ipcMain.handle(TimelineChannels.toEnd, (_event) => {
-        getTimelineWindow().webContents.send(TimelineChannels.toEnd);
+        getTimelineWindow()?.webContents.send(TimelineChannels.toEnd);
     });
     ipcMain.handle(TimelineChannels.seek, (_event, newTime) => {
-        getTimelineWindow().webContents.send(TimelineChannels.seek, {
+        getTimelineWindow()?.webContents.send(TimelineChannels.seek, {
             newTime: newTime
         });
     });
@@ -77,19 +80,16 @@ export const registerTimelineHandlers = () => {
     });
 
     // player from playerPage
-    ipcMain.on(TimelineChannels.targetReady, () => {
-        getMainWindow().webContents.send(TimelineChannels.ready);
-    });
     ipcMain.on(TimelineChannels.targetDuration, (_event, duration) => {
-        getMainWindow().webContents.send(TimelineChannels.duration, {
+        getMainWindow()?.webContents.send(TimelineChannels.duration, {
             duration: duration
         });
     });
     ipcMain.on(TimelineChannels.targetPlay, () => {
-        getMainWindow().webContents.send(TimelineChannels.play);
+        getMainWindow()?.webContents.send(TimelineChannels.play);
     });
     ipcMain.on(TimelineChannels.targetTimeupdate, (_event, file, currentTime, duration, isPlaying) => {
-        getMainWindow().webContents.send(TimelineChannels.timeupdate, {
+        getMainWindow()?.webContents.send(TimelineChannels.timeupdate, {
             file: file,
             currentTime: currentTime,
             duration: duration,
@@ -97,9 +97,9 @@ export const registerTimelineHandlers = () => {
         });
     });
     ipcMain.on(TimelineChannels.targetPaused, () => {
-        getMainWindow().webContents.send(TimelineChannels.paused);
+        getMainWindow()?.webContents.send(TimelineChannels.paused);
     });
     ipcMain.on(TimelineChannels.targetEnded, () => {
-        getMainWindow().webContents.send(TimelineChannels.ended);
+        getMainWindow()?.webContents.send(TimelineChannels.ended);
     });
 };
