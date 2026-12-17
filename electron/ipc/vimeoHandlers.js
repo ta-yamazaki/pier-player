@@ -159,7 +159,7 @@ function unlockShowcasePage(password) {
 
             // Reactが管理する入力欄なので、値の設定はネイティブsetter経由で行う
             const setValue = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-            setValue.call(input, ${JSON.stringify(password)});
+            setValue.call(input, ${JSON.stringify(password ?? "")});
             input.dispatchEvent(new Event('input', {bubbles: true}));
             submit.click();
 
@@ -181,7 +181,11 @@ function verifyVimeoPassword(password) {
             if (!passwordInput) return;
             if (!submitButton) return;
            
-            passwordInput.value = "${password}";
+            // 文字列へ直接埋め込むと引用符などでスクリプトが壊れるため、JSONとして渡す。
+            // Reactが管理する入力欄でも反映されるよう、値の設定はネイティブsetter経由で行う
+            const setValue = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+            setValue.call(passwordInput, ${JSON.stringify(password ?? "")});
+            passwordInput.dispatchEvent(new Event('input', {bubbles: true}));
             submitButton.click();
             
             setTimeout(() => {

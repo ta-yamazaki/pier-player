@@ -109,14 +109,9 @@ const {notifyError} = useNotification()
 const {blackout} = useTimelineBlackout()
 
 const files = useStoredList<any>(
-    () => timelineApi.getFiles(props.tabId).then(ensureIds).then(ensureAudioFade).then(clearPlaying),
+    () => timelineApi.getFiles(props.tabId).then(ensureIds).then(ensureAudioFade).then(clearPlayState),
     (list) => timelineApi.storeFiles(props.tabId, list),
 )
-
-// 再生中にタブを切り替えたり終了したりした場合の再生中フラグを持ち越さない
-function clearPlaying(list: any[]): any[] {
-  return list.map(f => ({...f, isPlaying: false}))
-}
 
 // 音声フェード導入前に保存されたデータには、音声フェードなし（0秒）を補完する
 function ensureAudioFade(list: any[]): any[] {

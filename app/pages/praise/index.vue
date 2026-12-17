@@ -153,9 +153,9 @@ const selected = (audio: PraiseAudio) => {
   selectedAudios.value.push(audio);
 };
 
-// 曲一覧からチェックを外した場合
+// 曲一覧からチェックを外した場合（同じタイトルの別アレンジを巻き込まないよう id で照合する）
 const unselected = (audio: PraiseAudio) => {
-  selectedAudios.value = selectedAudios.value.filter((s) => audio.title !== s.title);
+  selectedAudios.value = selectedAudios.value.filter((s) => audio.id !== s.id);
 };
 
 // チェックした曲リストから外した場合（曲一覧のチェックも外す）
@@ -163,7 +163,7 @@ const removeAt = (i: number) => {
   const removeTarget = selectedAudios.value[i];
   unselected(removeTarget);
   audios.value.forEach((audio) => {
-    if (audio.title === removeTarget.title) audio.selected = false;
+    if (audio.id === removeTarget.id) audio.selected = false;
   });
 };
 </script>

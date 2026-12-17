@@ -153,11 +153,13 @@ function startSeek(e: MouseEvent) {
 
 function updateSeek(e: MouseEvent) {
   if (!playerMeta.seeking) return
-  const rect = (e.target as HTMLElement).getBoundingClientRect()
+  if (!progressBar.value) return
+  // document の mousemove ではカーソル下の別要素が e.target になるため、常にバーの矩形を基準にする
+  const rect = progressBar.value.getBoundingClientRect()
   const clickX = e.clientX - rect.left
   let ratio = clickX / rect.width
   ratio = Math.max(0, Math.min(1, ratio))
-  const newTime = Math.round(ratio * (playerMeta.duration ?? 0))
+  const newTime = ratio * (playerMeta.duration ?? 0)
   playerMeta.currentTime = newTime
   timelineApi.mainPlayer.seek(toRaw(newTime))
 }
@@ -176,7 +178,8 @@ function playerHooks() {
       playerMeta.loadedmetadata = true
     }),
     timelineApi.listener.timeupdate((_, p) => {
-      playerMeta.isPlaying = true
+      // シークでも timeupdate は飛ぶため、一時停止中かどうかはプレイヤー側の状態を使う
+      playerMeta.isPlaying = p.isPlaying ?? true
 
       playerMeta.currentTime = p.currentTime
       playerMeta.duration = p.duration

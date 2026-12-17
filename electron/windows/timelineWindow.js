@@ -1,4 +1,5 @@
 import path from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {MAIN_DIST, VITE_PUBLIC} from "../utils/path.js";
 import {isVideoType} from "../utils/media.js";
 import {createPlayerWindow} from "./playerWindow.js";
@@ -31,7 +32,8 @@ export const loadTimelineWindow = async (timelineWindow, fileMeta) => {
     timelineWindow.setTitle(fileMeta.name);
     timelineWindow.setOpacity(1);
     timelineWindow.webContents.send(TimelineChannels.windowShow, {
-        file: fileMeta
+        // パスのままだと「#」「%」を含むファイル名が再生できないため、URLにして渡す
+        file: {...fileMeta, src: pathToFileURL(fileMeta.path).href}
     });
 };
 

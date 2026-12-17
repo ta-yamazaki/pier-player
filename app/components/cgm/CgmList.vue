@@ -23,7 +23,7 @@ import type {CgmItem} from "~/types/models";
 const cgmApi = window.cgmApi
 
 const cgmList = useStoredList<any>(
-    () => cgmApi.getCgmList().then(ensureIds),
+    () => cgmApi.getCgmList().then(ensureIds).then(clearPlayState),
     (list) => cgmApi.storeCgmList(list),
 )
 

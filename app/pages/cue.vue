@@ -128,8 +128,12 @@ function setCursor(cueId: string, sec: number | null) {
   cursors.value = sec === null ? rest : {...rest, [cueId]: sec}
 }
 
+const storeCues = useDebouncedSave((tabId: string, list: CueItem[]) => cueApi.storeCues(tabId, list))
+
 // タブを切り替えても鳴っている音は止めない（再生中パネルから止められる）
 watch(selectedTabId, async (tabId) => {
+  // 切り替え前のタブの保存待ちを書き出してから読み込む
+  storeCues.flush()
   loadedTabId = ""
   if (!tabId) return
   const loaded = (await cueApi.getCues(tabId)).map(normalizeCue)
@@ -143,7 +147,7 @@ watch(selectedTabId, async (tabId) => {
 
 watch(cues, (list) => {
   if (!loadedTabId) return
-  cueApi.storeCues(loadedTabId, toRaw(list).map(c => ({...toRaw(c)})))
+  storeCues(loadedTabId, toRaw(list).map(c => ({...toRaw(c)})))
 }, {deep: true})
 
 const {dragIndex, dragStart, dragEnter, dragEnd} = useDragSort(cues)
@@ -182,7 +186,7 @@ function probeDuration(path: string) {
     audio.preload = "metadata"
     audio.onloadedmetadata = () => resolve(audio.duration)
     audio.onerror = () => resolve(undefined)
-    audio.src = path
+    audio.src = toFileUrl(path)
   })
 }
 

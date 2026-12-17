@@ -29,3 +29,25 @@ const CONVERTIBLE_VIDEO_EXTENSIONS = [
 ]
 export const isConvertibleVideo = (file: FileLike) =>
     isVideoType(file.type) || CONVERTIBLE_VIDEO_EXTENSIONS.includes(extensionOf(file.name))
+
+/**
+ * ローカルファイルのパスを、<audio>/<video> の src に渡せる file:// URL にする。
+ * パスをそのまま渡すと「#」以降がURLのフラグメント、「%」がエスケープとして解釈され、
+ * そうした文字を含むファイルが再生できない。URL（http: など）はそのまま返す。
+ */
+export const toFileUrl = (path: string) => {
+    // スキーム付きはURLとみなす（1文字はWindowsのドライブレターなので除く）
+    if (!path || /^[a-z][a-z0-9+.-]+:/i.test(path)) return path
+
+    const p = path.replace(/\\/g, "/")
+    // UNCパス（\\server\share\...）
+    if (p.startsWith("//")) {
+        const [host, ...rest] = p.slice(2).split("/")
+        return `file://${host}/${rest.map(encodeURIComponent).join("/")}`
+    }
+
+    const encoded = p.split("/")
+        .map((segment, i) => (i === 0 && /^[a-z]:$/i.test(segment)) ? segment : encodeURIComponent(segment))
+        .join("/")
+    return encoded.startsWith("/") ? `file://${encoded}` : `file:///${encoded}`
+}

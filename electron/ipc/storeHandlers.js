@@ -4,6 +4,9 @@ import {withExistsAll} from "../utils/fileCheck.js";
 import {CgmChannels, CueChannels, FileChannels, PraiseChannels, ShowcaseChannels, TimelineChannels, VimeoChannels} from "./channels";
 
 const store = new Store();
+// 波形ピークキャッシュは大きい（最大で数MB）ため別ファイルに分ける。
+// electron-store は保存のたびにファイル全体を書き直すので、同じファイルにあると他の設定の保存まで重くなる
+const waveformStore = new Store({name: "waveform-peaks"});
 
 const keys = {
     cgmList: "cgmList",
@@ -124,8 +127,17 @@ export const registerStoreHandlers = () => {
         return loadMap(keys.timelineHistory);
     });
     ipcMain.handle(TimelineChannels.storeHistory, (_event, file) => {
-        file.updatedAt = new Date()
-        saveMap(keys.timelineHistory, file.name, file);
+        if (!file?.path) return;
+        // リスト固有の状態（行ID・再生中フラグ・存在チェック結果）は履歴に持ち込まない
+        const {id: _id, isPlaying: _isPlaying, exists: _exists, ...entry} = file;
+        entry.updatedAt = new Date();
+
+        // 別フォルダの同名ファイルを上書きしないよう、キーはファイルパスにする
+        const map = loadMap(keys.timelineHistory);
+        // 以前はファイル名をキーにしていたため、同じファイルの旧エントリは置き換える
+        if (map.get(file.name)?.path === file.path) map.delete(file.name);
+        map.set(file.path, entry);
+        store.set(keys.timelineHistory, Array.from(map.entries()));
     });
 
     /**
@@ -177,19 +189,20 @@ export const registerStoreHandlers = () => {
     /**
      * タイムラインモード 波形ピークキャッシュ（キー: ファイルパス）
      */
+    migrateWaveformPeaks();
     ipcMain.handle(TimelineChannels.getWaveformPeaks, (_event) => {
-        return loadMap(keys.timelineWaveformPeaks);
+        return loadMap(keys.timelineWaveformPeaks, waveformStore);
     });
     ipcMain.handle(TimelineChannels.storeWaveformPeaks, (_event, path, entry) => {
-        const map = loadMap(keys.timelineWaveformPeaks);
+        const map = loadMap(keys.timelineWaveformPeaks, waveformStore);
         map.set(path, {...entry, updatedAt: new Date()});
         pruneOldest(map, maxWaveformPeaksEntries);
-        store.set(keys.timelineWaveformPeaks, Array.from(map.entries()));
+        waveformStore.set(keys.timelineWaveformPeaks, Array.from(map.entries()));
     });
     ipcMain.handle(TimelineChannels.deleteWaveformPeaks, (_event, path) => {
-        const map = loadMap(keys.timelineWaveformPeaks);
+        const map = loadMap(keys.timelineWaveformPeaks, waveformStore);
         if (!map.delete(path)) return;
-        store.set(keys.timelineWaveformPeaks, Array.from(map.entries()));
+        waveformStore.set(keys.timelineWaveformPeaks, Array.from(map.entries()));
     });
 };
 
@@ -233,13 +246,16 @@ function pruneOldest(map, max) {
     }
 }
 
-function saveMap(storeKey, targetKey, targetValue) {
-    const map = loadMap(storeKey);
-    map.set(targetKey, targetValue);
-    store.set(storeKey, Array.from(map.entries()));
+function loadMap(storeKey, targetStore = store) {
+    const raw = targetStore.get(storeKey, []);
+    return new Map(raw);
 }
 
-function loadMap(storeKey) {
-    const raw = store.get(storeKey, []);
-    return new Map(raw);
+// 以前はメインのストアに保存していた波形ピークキャッシュを、専用ファイルへ移す
+function migrateWaveformPeaks() {
+    if (!store.has(keys.timelineWaveformPeaks)) return;
+    if (!waveformStore.has(keys.timelineWaveformPeaks)) {
+        waveformStore.set(keys.timelineWaveformPeaks, store.get(keys.timelineWaveformPeaks));
+    }
+    store.delete(keys.timelineWaveformPeaks);
 }

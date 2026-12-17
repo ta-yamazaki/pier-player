@@ -1,7 +1,8 @@
 import {describe, expect, it} from 'vitest'
-import {isAllowedMediaType, isAudioType, isConvertibleVideo, isMp4Video, isPlayableMedia, isVideoType} from '../app/utils/media'
+import {isAllowedMediaType, isAudioType, isConvertibleVideo, isMp4Video, isPlayableMedia, isVideoType, toFileUrl} from '../app/utils/media'
 import {isPresent} from '../app/utils/value'
 import {minSecColonFrom} from '../app/utils/format'
+import {ensureIds} from '../app/utils/id'
 
 describe('media', () => {
     it('video/* を動画と判定する', () => {
@@ -70,5 +71,45 @@ describe('minSecColonFrom', () => {
     it('数値以外は空文字を返す', () => {
         expect(minSecColonFrom(null)).toBe('')
         expect(minSecColonFrom(undefined)).toBe('')
+    })
+})
+
+describe('ensureIds', () => {
+    it('id の無い行に id を補完し、既存の id はそのまま残す', () => {
+        const list = ensureIds([{id: 'a'}, {} as { id?: string }])
+        expect(list[0]!.id).toBe('a')
+        expect(list[1]!.id).toBeTruthy()
+    })
+
+    it('重複した id は2つ目以降を振り直す', () => {
+        const list = ensureIds([{id: 'a', n: 1}, {id: 'a', n: 2}, {id: 'b', n: 3}])
+        expect(list[0]!.id).toBe('a')
+        expect(list[1]!.id).not.toBe('a')
+        expect(list[1]!.n).toBe(2)
+        expect(new Set(list.map(i => i.id)).size).toBe(3)
+    })
+})
+
+describe('toFileUrl', () => {
+    it('Windowsのパスを file:// URL にする', () => {
+        expect(toFileUrl('C:\\Users\\pier\\song.mp3')).toBe('file:///C:/Users/pier/song.mp3')
+    })
+
+    it('# や % や空白を含むファイル名をエスケープする', () => {
+        expect(toFileUrl('D:\\音源\\#1 100%.mp3')).toBe('file:///D:/%E9%9F%B3%E6%BA%90/%231%20100%25.mp3')
+    })
+
+    it('UNCパスはホスト付きの URL にする', () => {
+        expect(toFileUrl('\\\\nas\\share\\a#b.mp4')).toBe('file://nas/share/a%23b.mp4')
+    })
+
+    it('POSIXのパスも扱える', () => {
+        expect(toFileUrl('/home/pier/a b.mp3')).toBe('file:///home/pier/a%20b.mp3')
+    })
+
+    it('URLや空文字はそのまま返す', () => {
+        expect(toFileUrl('https://example.com/a.mp4')).toBe('https://example.com/a.mp4')
+        expect(toFileUrl('file:///C:/a.mp3')).toBe('file:///C:/a.mp3')
+        expect(toFileUrl('')).toBe('')
     })
 })

@@ -18,7 +18,7 @@ import SortableList from "~/components/common/SortableList.vue";
 const vimeoApi = window.vimeoApi
 
 const vimeoList = useStoredList<any>(
-    () => vimeoApi.getVimeoList().then(ensureIds),
+    () => vimeoApi.getVimeoList().then(ensureIds).then(clearPlayState),
     (list) => vimeoApi.storeVimeoList(list),
 )
 

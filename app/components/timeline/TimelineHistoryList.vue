@@ -108,7 +108,13 @@ function isSelected(file: any) {
 
 async function addTimeline() {
   try {
-    await timelineApi.storeAdditionalFiles(props.tab.id, JSON.parse(JSON.stringify(selectedFiles.value)))
+    // 履歴の行IDをそのまま使うと、元の行や同じ履歴を2回追加した行とIDが重なるため振り直す
+    const additions = selectedFiles.value.map(({updatedAt: _updatedAt, ...file}) => ({
+      ...JSON.parse(JSON.stringify(file)),
+      id: newId(),
+      isPlaying: false,
+    }))
+    await timelineApi.storeAdditionalFiles(props.tab.id, additions)
     notify(`「${props.tab.name}」に ${selectedFiles.value.length}件 追加しました`)
   } catch {
     notifyError("追加に失敗しました")

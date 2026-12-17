@@ -110,6 +110,7 @@ const isEditorOpen = ref(false)
 const timelineApi = window.timelineApi
 const commonApi = window.commonApi
 const {notifyError} = useNotification()
+const storeHistory = useDebouncedSave((f: TimelineFileMeta) => timelineApi.storeHistory(f))
 
 /**
  * watch
@@ -120,7 +121,7 @@ watch(
       if (newVal.isPlaying)
         timelineApi.mainPlayer.fileMetaChange(toRaw(newVal))
       if (newVal.path)
-        timelineApi.storeHistory(toRaw(newVal));
+        storeHistory({...toRaw(newVal)});
     }, {deep: true}
 );
 

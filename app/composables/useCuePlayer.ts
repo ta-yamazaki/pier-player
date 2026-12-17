@@ -1,6 +1,7 @@
 import {markRaw, onUnmounted, ref} from 'vue'
 import type {CueItem} from '~/types/models'
 import {endFadeRemaining, fadeInFrom} from '~/utils/cue'
+import {toFileUrl} from '~/utils/media'
 import {newId} from '~/utils/id'
 
 /**
@@ -82,7 +83,7 @@ export function useCuePlayer() {
 
     const audio = new Audio()
     audio.preload = "auto"
-    audio.src = cue.path
+    audio.src = toFileUrl(cue.path)
 
     const source = ctx.createMediaElementSource(audio)
     const fade = ctx.createGain()

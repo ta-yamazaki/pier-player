@@ -110,7 +110,7 @@ IPC APIを追加する手順: ①`electron/ipc/channels.ts` にチャンネル�
 
 ### データ永続化
 
-`electron-store` を使用してJSON形式で永続化。`electron/ipc/storeHandlers.js` で一元管理（レンダラーから渡されるタブ名などのキーはホワイトリスト検証あり）。ファイルリスト、CGMリスト、Vimeoリスト、タイムライン履歴・波形ピークキャッシュ（件数上限あり）などを保存。リスト項目には安定した `id` を付与する（追加時に採番、既存データはロード時に補完）。ファイルパスを持つリストは読み出し時に存在チェック（`electron/utils/fileCheck.js`）を通す。
+`electron-store` を使用してJSON形式で永続化。`electron/ipc/storeHandlers.js` で一元管理（レンダラーから渡されるタブ名などのキーはホワイトリスト検証あり）。ファイルリスト、CGMリスト、Vimeoリスト、タイムライン履歴（キーはファイルパス）などを保存。波形ピークキャッシュ（件数上限あり）は大きいので別ファイル（`waveform-peaks.json`）に分けている。electron-store は保存のたびにファイル全体を書き直すため、レンダラー側の保存は `useDebouncedSave`（`useStoredList` も内部で使用）で間引き、破棄時・ウィンドウを閉じる直前に書き出す。リスト項目には安定した `id` を付与する（追加時に採番、既存データはロード時に `ensureIds` で補完・重複を振り直し）。`isPlaying` / `isViewed` は保存されても読み込み時に `clearPlayState` で落とす。ファイルパスを持つリストは読み出し時に存在チェック（`electron/utils/fileCheck.js`）を通す。ローカルファイルを `<audio>` / `<video>` の `src` に渡すときはパスのままにせず file:// URL にする（レンダラーは `toFileUrl`、Electron側は `pathToFileURL`。`#` や `%` を含むファイル名対策）。
 
 ### FFmpeg統合
 

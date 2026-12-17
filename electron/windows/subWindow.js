@@ -1,4 +1,5 @@
 import path from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {MAIN_DIST, VITE_PUBLIC} from "../utils/path.js";
 import {isVideoType} from "../utils/media.js";
 import {createPlayerWindow} from "./playerWindow.js";
@@ -30,6 +31,8 @@ export const loadSubWindow = async (subWindow, fileMeta) => {
     subWindow.setOpacity(1);
     subWindow.webContents.send(FileChannels.subWindowShow, {
         path: fileMeta.path,
+        // パスのままだと「#」「%」を含むファイル名が再生できないため、URLにして渡す
+        src: pathToFileURL(fileMeta.path).href,
         type: fileMeta.type,
     });
 };

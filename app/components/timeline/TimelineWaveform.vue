@@ -36,7 +36,7 @@ const cached = waveformPeaksCache.get(props.filePath)
 const {waveSurfer, totalDuration, isReady} = useWaveSurfer({
   containerRef,
   options: {
-    url: props.filePath,
+    url: toFileUrl(props.filePath),
     ...(cached ? {peaks: cached.peaks, duration: cached.duration} : {}),
     height: props.height,
     barGap: 2,

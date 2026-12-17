@@ -22,7 +22,8 @@ export const timelineReceiver = {
         targetReady: () => ipcRenderer.send(TimelineChannels.targetReady),
         targetDuration: (duration: any) => ipcRenderer.send(TimelineChannels.targetDuration, duration),
         targetPlaying: () => ipcRenderer.send(TimelineChannels.targetPlay),
-        targetTimeupdate: (file: any, currentTime: any, duration: any) => ipcRenderer.send(TimelineChannels.targetTimeupdate, file, currentTime, duration),
+        targetTimeupdate: (file: any, currentTime: any, duration: any, isPlaying: boolean) =>
+            ipcRenderer.send(TimelineChannels.targetTimeupdate, file, currentTime, duration, isPlaying),
         targetPaused: () => ipcRenderer.send(TimelineChannels.targetPaused),
         targetEnded: () => ipcRenderer.send(TimelineChannels.targetEnded),
     },

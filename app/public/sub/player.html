@@ -61,7 +61,7 @@
 
         function playVideo(event, param) {
             const source = document.createElement('source');
-            source.src = param.path
+            source.src = param.src || param.path
             source.type = param.type
 
             const video = document.createElement('video');
@@ -79,7 +79,7 @@
 
         function playAudio(event, param) {
             const audio = document.createElement('audio');
-            audio.src = param.path
+            audio.src = param.src || param.path
             audio.type = param.type
             body.appendChild(audio);
             audio.play()

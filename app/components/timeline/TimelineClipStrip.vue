@@ -437,7 +437,7 @@ function probeDuration() {
     el.removeAttribute('src')
     el.load()
   }
-  el.src = file.value.path
+  el.src = toFileUrl(file.value.path)
 }
 
 // 安全弁: 同じパスのままファイルの中身が差し替わっていたら（実尺がキャッシュ時とズレていたら）

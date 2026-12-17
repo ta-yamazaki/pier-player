@@ -83,7 +83,7 @@
 
     function createVideoEl() { // video要素生成
         const source = document.createElement('source');
-        source.src = file.path
+        source.src = file.src || file.path
         source.type = file.type
 
         const video = document.createElement('video');
@@ -107,7 +107,7 @@
 
     function createAudioEl() { // audio要素生成
         const audio = document.createElement('audio');
-        audio.src = file.path
+        audio.src = file.src || file.path
         audio.type = file.type
         body.appendChild(audio);
         return audio
@@ -130,7 +130,7 @@
             audioFadeReset()
         });
         mediaEl.addEventListener('timeupdate', (event) => {
-            timelineListener.targetTimeupdate(file, mediaEl.currentTime, mediaEl.duration);
+            timelineListener.targetTimeupdate(file, mediaEl.currentTime, mediaEl.duration, !mediaEl.paused);
 
             if (!ended && endTimeReached(mediaEl)) {
                 ended = true

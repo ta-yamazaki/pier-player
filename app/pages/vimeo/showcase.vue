@@ -54,7 +54,7 @@ const showcaseApi = window.showcaseApi
 // タブごとにショーケースのURL・パスワードと映像一覧を持つ
 const tabs = useStoredList<ShowcaseTab>(
     () => showcaseApi.getTabs().then((list: ShowcaseTab[]) =>
-        list.map(tab => ({...tab, playList: ensureIds(withoutBlankRows(tab.playList ?? []))}))),
+        list.map(tab => ({...tab, playList: clearPlayState(ensureIds(withoutBlankRows(tab.playList ?? [])))}))),
     (list) => showcaseApi.storeTabs(list),
 )
 const {selectedTabId} = useShowcaseTab()

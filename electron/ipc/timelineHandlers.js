@@ -88,11 +88,12 @@ export const registerTimelineHandlers = () => {
     ipcMain.on(TimelineChannels.targetPlay, () => {
         getMainWindow().webContents.send(TimelineChannels.play);
     });
-    ipcMain.on(TimelineChannels.targetTimeupdate, (_event, file, currentTime, duration) => {
+    ipcMain.on(TimelineChannels.targetTimeupdate, (_event, file, currentTime, duration, isPlaying) => {
         getMainWindow().webContents.send(TimelineChannels.timeupdate, {
             file: file,
             currentTime: currentTime,
-            duration: duration
+            duration: duration,
+            isPlaying: isPlaying,
         });
     });
     ipcMain.on(TimelineChannels.targetPaused, () => {

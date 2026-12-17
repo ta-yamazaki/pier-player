@@ -28,7 +28,7 @@
       <h2 class="preview-title">{{ previewFile.name }}</h2>
       <div class="preview-frame" style="aspect-ratio: 16/9">
         <video :key="videoReload" autoplay controls muted>
-          <source :src="previewFile.path" :type="previewFile.type">
+          <source :src="previewSrc" :type="previewFile.type">
         </video>
       </div>
       <p class="note mt-2">※サブモニターでは再生バーは表示されません。</p>
@@ -47,6 +47,7 @@ const mediaFileListRef = ref<InstanceType<typeof MediaFileList> | null>(null)
  */
 const selectedTab = ref("sunday");
 const previewFile = ref({name: "", path: "", type: ""});
+const previewSrc = computed(() => toFileUrl(previewFile.value.path));
 const videoReload = ref(0);
 const api = window.api;
 

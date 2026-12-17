@@ -46,7 +46,7 @@ const api = window.api;
  */
 onMounted(async () => {
   for (const tab of Object.keys(filesByTab.value)) {
-    filesByTab.value[tab] = ensureIds(await api.getFiles(tab));
+    filesByTab.value[tab] = clearPlayState(ensureIds(await api.getFiles(tab)));
   }
 });
 
@@ -78,10 +78,15 @@ defineExpose({addFile, reset})
 /**
  * watch
  */
+const storeFiles = useDebouncedSave((tab: string, files: any[]) => api.storeFiles(tab, files));
+
+// 切り替え前のタブの保存待ちを、切り替え後のタブの保存で上書きしないよう先に書き出す
+watch(() => props.tab, () => storeFiles.flush(), {flush: 'sync'});
+
 watch(
     targetFiles,
     (newVal) => {
-      api.storeFiles(props.tab, toRaw(newVal));
+      storeFiles(props.tab, toRaw(newVal));
     },
     {deep: true}
 );
