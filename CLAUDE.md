@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Pier Player** は Nuxt 3 + Vue 3 + Electron で構築されたデスクトップメディアプレイヤーアプリケーション（Windows向け）。複数の再生モード（ファイル、CGM動画、Vimeo個別/ショーケース、タイムライン、賛美＝praise、演劇用ポン出し＝cue）と音声処理機能を持つ。
 
-`docs/development.md`（開発手順・IPC追加手順）と `docs/release.md`（リリース手順）に詳細あり。
+`docs/development.md`（開発手順・IPC追加手順）と `docs/release.md`（リリース手順）に詳細あり。`docs/manual-check.md` はテストで確かめられない、実機で確認する項目のチェックリスト。
 
 ## コマンド
 
